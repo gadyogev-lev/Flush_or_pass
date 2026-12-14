@@ -1,0 +1,16 @@
+<!-- CONTRACT: 
+     1. Radio/Hidden input named "recommendation" with values "flush" or "pass" (must have 'required')
+     2. Radio/Hidden input named "stars" with values "1" to "5" (must have 'required') 
+-->
+<div class="space-y-3 text-sm text-slate-600">
+    <p class="text-xs text-amber-600">[אזור עבודה: צוריאל - Task 41]</p>
+    <div class="flex gap-4">
+        <label><input type="radio" name="recommendation" value="flush" required> Flush (ממליץ)</label>
+        <label><input type="radio" name="recommendation" value="pass" required> Pass (לוותר)</label>
+    </div>
+    <div>
+        <label>כוכבים (1-5): 
+            <input type="number" name="stars" min="1" max="5" required class="border rounded px-2 py-1 w-16">
+        </label>
+    </div>
+</div>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flush or Pass - הוספת ביקורת (S6)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
+
+    <main class="max-w-md mx-auto bg-white min-h-screen shadow-md p-5 flex flex-col justify-between">
+        <div>
+            <!-- כותרת עליונה -->
+            <header class="border-b pb-3 mb-5 flex items-center justify-between">
+                <h1 class="text-xl font-bold text-blue-900">הוספת ביקורת למתקן</h1>
+                <button type="button" onclick="history.back()" class="text-sm text-slate-500 hover:text-slate-800">
+                    ביטול ✕
+                </button>
+            </header>
+
+            <!-- הודעת הצלחה / שגיאה (חלק מהמשימה שלך - Task 43) -->
+            <div id="feedbackBanner" class="hidden mb-4 p-4 rounded-lg text-sm font-medium border"></div>
+
+            <!-- הטופס הראשי שמרכז את כל החלקים -->
+            <form id="reviewForm" class="space-y-6" novalidate>
+                
+                <!-- שקע 1: צוריאל גוטמן (Task 41) - דירוג ויזואלי Flush/Pass + כוכבים (חובה) -->
+                <section id="slot-visual-rating" class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <h2 class="text-sm font-semibold text-slate-600 mb-3">דירוג כללי (חובה) *</h2>
+                    {% include 'partials/flush_pass.html' %}
+                </section>
+
+                <!-- שקע 2: לביא ג'ימדני (Task 40) - דירוג על פי נושאים -->
+                <section id="slot-topic-rating" class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <h2 class="text-sm font-semibold text-slate-600 mb-3">מה יש במקום?</h2>
+                    {% include 'partials/topics.html' %}
+                </section>
+
+                <!-- שקע 3: שלמה זמור (Task 42) - טקסט חופשי ותמונה -->
+                <section id="slot-text-image" class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <h2 class="text-sm font-semibold text-slate-600 mb-3">פירוט ותמונה</h2>
+                    {% include 'partials/text_image.html' %}
+                </section>
+
+                <!-- כפתור שליחה (חלק מהמשימה שלך - Task 43) -->
+                <div class="pt-2">
+                    <button type="submit" 
+                        class="w-full py-3.5 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow transition">
+                        פרסם ביקורת
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- לוגיקת צד-לקוח של הדף שלך: בדיקת שדות חובה + הודעה שהתגובה נשלחה -->
+    <script>
+        const form = document.getElementById('reviewForm');
+        const banner = document.getElementById('feedbackBanner');
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault(); // מונע רענון דף כדי שנוכל לבדוק ולהציג הודעה
+
+            // 1. בדיקת שדות חובה (המלצת Flush/Pass ודירוג כוכבים)
+            const recommendation = form.querySelector('[name="recommendation"]:checked') || form.querySelector('[name="recommendation"]');
+            const stars = form.querySelector('[name="stars"]:checked') || form.querySelector('[name="stars"]');
+
+            const hasRecommendation = recommendation && recommendation.value !== "";
+            const hasStars = stars && stars.value !== "" && Number(stars.value) >= 1 && Number(stars.value) <= 5;
+
+            if (!hasRecommendation || !hasStars) {
+                showBanner("שגיאה: חובה לבחור המלצת Flush/Pass ודירוג כוכבים לפני השליחה.", "error");
+                return;
+            }
+
+            // 2. איסוף כל הנתונים מכל החלקים (מוכן להעברה למי שמטפל ב-Backend/Supabase)
+            const formData = new FormData(form);
+            console.log("Form data ready:", Object.fromEntries(formData.entries()));
+
+            // 3. הצגת הודעה ברורה שהתגובה נשלחה (Task 43)
+            showBanner("הביקורת נשלחה בהצלחה! תודה ששיתפת את הקהילה.", "success");
+            form.reset();
+        });
+
+        function showBanner(text, type) {
+            banner.textContent = text;
+            banner.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "border-emerald-300", "bg-red-50", "text-red-800", "border-red-300");
+
+            if (type === "success") {
+                banner.classList.add("bg-emerald-50", "text-emerald-800", "border-emerald-300");
+            } else {
+                banner.classList.add("bg-red-50", "text-red-800", "border-red-300");
+            }
+            banner.scrollIntoView({ behavior: "smooth" });
+        }
+    </script>
+
+</body>
+</html>

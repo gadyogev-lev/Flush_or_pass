@@ -18,11 +18,24 @@
                 </button>
             </header>
 
-            <!-- הודעת הצלחה / שגיאה (חלק מהמשימה שלך - Task 43) -->
+            <!-- הודעת שגיאה בצד לקוח (JS) -->
             <div id="feedbackBanner" class="hidden mb-4 p-4 rounded-lg text-sm font-medium border"></div>
 
+            <!-- הודעות הצלחה / שגיאה מהשרת (Flask + Supabase) -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-4 p-4 rounded-lg text-sm font-medium border
+                            {% if category == 'success' %} bg-emerald-50 text-emerald-800 border-emerald-300
+                            {% else %} bg-red-50 text-red-800 border-red-300 {% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
             <!-- הטופס הראשי שמרכז את כל החלקים -->
-            <form id="reviewForm" class="space-y-6" novalidate>
+            <form id="reviewForm" method="POST" enctype="multipart/form-data" class="space-y-6" novalidate>
                 
                 <!-- שקע 1: צוריאל גוטמן (Task 41) - דירוג ויזואלי Flush/Pass + כוכבים (חובה) -->
                 <section id="slot-visual-rating" class="p-4 bg-slate-50 rounded-xl border border-slate-200">
@@ -44,8 +57,8 @@
 
                 <!-- כפתור שליחה (חלק מהמשימה שלך - Task 43) -->
                 <div class="pt-2">
-                    <button type="submit" 
-                        class="w-full py-3.5 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow transition">
+                    <button type="submit" id="submitBtn"
+                        class="w-full py-3.5 px-6 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-bold rounded-xl shadow transition">
                         פרסם ביקורת
                     </button>
                 </div>
@@ -53,15 +66,13 @@
         </div>
     </main>
 
-    <!-- לוגיקת צד-לקוח של הדף שלך: בדיקת שדות חובה + הודעה שהתגובה נשלחה -->
+    <!-- לוגיקת צד-לקוח: בדיקת שדות חובה לפני שליחה לשרת -->
     <script>
         const form = document.getElementById('reviewForm');
         const banner = document.getElementById('feedbackBanner');
+        const submitBtn = document.getElementById('submitBtn');
 
         form.addEventListener('submit', function (event) {
-            event.preventDefault(); // מונע רענון דף כדי שנוכל לבדוק ולהציג הודעה
-
-            // 1. בדיקת שדות חובה (המלצת Flush/Pass ודירוג כוכבים)
             const recommendation = form.querySelector('[name="recommendation"]:checked') || form.querySelector('[name="recommendation"]');
             const stars = form.querySelector('[name="stars"]:checked') || form.querySelector('[name="stars"]');
 
@@ -69,17 +80,14 @@
             const hasStars = stars && stars.value !== "" && Number(stars.value) >= 1 && Number(stars.value) <= 5;
 
             if (!hasRecommendation || !hasStars) {
-                showBanner("שגיאה: חובה לבחור המלצת Flush/Pass ודירוג כוכבים לפני השליחה.", "error");
+                event.preventDefault(); // חוסם שליחה רק אם חסרים שדות חובה
+                showBanner("שגיאה: חובה לבחור המלצת Flush/Pass ודירוג כוכבים (1–5) לפני השליחה.", "error");
                 return;
             }
 
-            // 2. איסוף כל הנתונים מכל החלקים (מוכן להעברה למי שמטפל ב-Backend/Supabase)
-            const formData = new FormData(form);
-            console.log("Form data ready:", Object.fromEntries(formData.entries()));
-
-            // 3. הצגת הודעה ברורה שהתגובה נשלחה (Task 43)
-            showBanner("הביקורת נשלחה בהצלחה! תודה ששיתפת את הקהילה.", "success");
-            form.reset();
+            // מונע לחיצה כפולה בזמן שהשרת דוחס ושומר את התמונה ב-Supabase
+            submitBtn.disabled = true;
+            submitBtn.textContent = "שולח ביקורת...";
         });
 
         function showBanner(text, type) {

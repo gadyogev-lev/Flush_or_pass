@@ -1,36 +1,47 @@
 <!DOCTYPE html>
+<!-- RTL Hebrew document setup for mobile-first UI -->
 <html lang="he" dir="rtl">
 <head>
+    <!-- Character encoding and responsive mobile viewport -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Browser tab title referencing screen S7 -->
     <title>Flush or Pass - דיווח תקלה מהיר (S7)</title>
+    <!-- Load Tailwind CSS utility classes via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
 
+    <!-- Centered mobile-width container -->
     <main class="max-w-md mx-auto bg-white min-h-screen shadow-md p-5">
-        <!-- Header -->
+        <!-- Header bar with title and back/cancel action -->
         <header class="border-b pb-3 mb-5 flex items-center justify-between">
+            <!-- Screen heading -->
             <h1 class="text-xl font-bold text-red-700">⚠️ דיווח על תקלה מיידית</h1>
+            <!-- Navigate back to previous screen without submitting -->
             <button type="button" onclick="history.back()" class="text-sm text-slate-500">ביטול ✕</button>
         </header>
 
-        <!-- Confirmation / warning banner area -->
+        <!-- Dynamic alert box (hidden until validation error or confirmation) -->
         <div id="reportAlert" class="hidden mb-5 p-4 rounded-xl border text-sm font-medium"></div>
 
-        <!-- Quick incident report form -->
+        <!-- Form uses custom JS validation instead of native browser popups -->
         <form id="quickReportForm" class="space-y-5" novalidate>
-            <!-- Required issue type selection -->
+            <!-- Required incident type grid (2 columns on mobile) -->
             <div>
                 <p class="text-sm font-semibold text-slate-700 mb-3">מה הבעיה במקום? (בחר אחת) *</p>
                 <div class="grid grid-cols-2 gap-3">
+                    <!-- Option 1: out of order -->
                     <label class="cursor-pointer">
+                        <!-- Hidden radio stores backend enum value and display label -->
                         <input type="radio" name="issue_type" value="out_of_order" data-label="🚫 מחוץ לשירות" class="peer hidden">
+                        <!-- Styled card highlights when radio is checked -->
                         <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-red-600 peer-checked:bg-red-50 font-medium">
                             🚫 מחוץ לשירות
                         </div>
                     </label>
 
+                    <!-- Option 2: locked -->
                     <label class="cursor-pointer">
                         <input type="radio" name="issue_type" value="locked" data-label="🔒 נעול" class="peer hidden">
                         <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-red-600 peer-checked:bg-red-50 font-medium">
@@ -38,6 +49,7 @@
                         </div>
                     </label>
 
+                    <!-- Option 3: missing toilet paper -->
                     <label class="cursor-pointer">
                         <input type="radio" name="issue_type" value="no_paper" data-label="🧻 חסר נייר טואלט" class="peer hidden">
                         <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 font-medium">
@@ -45,6 +57,7 @@
                         </div>
                     </label>
 
+                    <!-- Option 4: missing soap -->
                     <label class="cursor-pointer">
                         <input type="radio" name="issue_type" value="no_soap" data-label="🧼 חסר סבון" class="peer hidden">
                         <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 font-medium">
@@ -54,7 +67,7 @@
                 </div>
             </div>
 
-            <!-- Optional short note -->
+            <!-- Optional short note capped at 100 characters -->
             <div>
                 <label for="shortNote" class="block text-sm font-semibold text-slate-700 mb-1">הערה קצרה (לא חובה)</label>
                 <input id="shortNote" type="text" name="short_note" maxlength="100"
@@ -62,7 +75,7 @@
                     class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:border-red-500">
             </div>
 
-            <!-- Submit button -->
+            <!-- Primary submit button -->
             <button type="submit"
                 class="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow transition">
                 שלח דיווח דחוף
@@ -71,48 +84,59 @@
     </main>
 
     <script>
+        // Cache DOM references once on load
         const reportForm = document.getElementById('quickReportForm');
         const alertBox = document.getElementById('reportAlert');
         const shortNoteInput = document.getElementById('shortNote');
 
+        // Return current time formatted as HH:MM in Hebrew locale
         function formatCurrentTime() {
             return new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
         }
 
+        // Show red validation error banner and unhide container
         function showValidationError(message) {
             alertBox.textContent = message;
             alertBox.className = 'mb-5 p-4 rounded-xl border bg-red-50 text-red-800 border-red-300 text-sm font-medium';
             alertBox.classList.remove('hidden');
         }
 
-        function showReportConfirmation(issueLabel, noteText, timeStr) {
-            alertBox.innerHTML = `✅ <strong>הדיווח נשלח!</strong><br>סוג תקלה: <strong>${issueLabel}</strong>${noteText} • שעת דיווח: ${timeStr}`;
+        // Show amber confirmation banner with selected issue, note, and timestamp
+        function showReportConfirmation(issueLabel, noteText, reportTime) {
+            alertBox.innerHTML = `✅ <strong>הדיווח נשלח!</strong><br>סוג תקלה: <strong>${issueLabel}</strong>${noteText} • שעת דיווח: ${reportTime}`;
             alertBox.className = 'mb-5 p-4 rounded-xl border bg-amber-50 text-amber-900 border-amber-400 text-sm font-medium';
             alertBox.classList.remove('hidden');
         }
 
+        // Intercept form submission to validate and build preview confirmation
         reportForm.addEventListener('submit', function (event) {
+            // Prevent full page reload
             event.preventDefault();
 
+            // Read checked radio input and trimmed optional note
             const selectedIssue = reportForm.querySelector('input[name="issue_type"]:checked');
             const noteValue = shortNoteInput.value.trim();
 
+            // Guard clause: block submission if no issue type was chosen
             if (!selectedIssue) {
                 console.warn('Quick report blocked: missing issue_type selection');
                 showValidationError('חובה לבחור סוג תקלה לפני השליחה.');
                 return;
             }
 
+            // Extract display label, optional formatted note, and current timestamp
             const issueLabel = selectedIssue.dataset.label || selectedIssue.value;
             const noteText = noteValue ? ` ("${noteValue}")` : '';
             const reportTime = formatCurrentTime();
 
+            // Log non-sensitive report metadata for debugging
             console.info('Quick report prepared', {
                 issueType: selectedIssue.value,
                 hasNote: Boolean(noteValue),
                 reportTime
             });
 
+            // Display confirmation and reset form inputs
             showReportConfirmation(issueLabel, noteText, reportTime);
             reportForm.reset();
         });

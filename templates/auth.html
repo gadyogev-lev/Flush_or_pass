@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flush or Pass - {{ "הרשמה" if mode == "register" else "כניסה לחשבון" }} (S4)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- TODO (Task 54 - Lavi): הוספת עיצוב מותאם, אייקונים או פונטים לפי הצורך -->
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
+
+    <main class="max-w-md mx-auto bg-white min-h-screen shadow-md p-5 flex flex-col justify-between">
+        <div>
+            <!-- כותרת עליונה -->
+            <header class="border-b pb-3 mb-6 flex items-center justify-between">
+                <h1 class="text-xl font-bold text-blue-900">
+                    {{ "הרשמה" if mode == "register" else "כניסה לחשבון" }}
+                </h1>
+                <a href="/" class="text-sm text-slate-500 hover:text-slate-800">
+                    חזרה למפה ✕
+                </a>
+            </header>
+
+            <!-- TODO (Task 54 - Lavi): הוספת באנר שגיאות צד-לקוח (JS) מעוצב -->
+            <div id="clientFeedbackBanner" class="hidden mb-4 p-4 rounded-lg text-sm font-medium border"></div>
+
+            <!-- הודעות הצלחה / שגיאה מהשרת (Flask) -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-4 p-4 rounded-lg text-sm font-medium border
+                            {% if category == 'success' %} bg-emerald-50 text-emerald-800 border-emerald-300
+                            {% elif category == 'error' %} bg-red-50 text-red-800 border-red-300
+                            {% else %} bg-blue-50 text-blue-800 border-blue-300 {% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- טופס אימות (S4) - נא לשמור על שמות השדות וה-IDs עבור אינטגרציה עם Task 55 -->
+            <form id="authForm" method="POST" action="{{ request.path }}" class="space-y-5">
+                <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+                <!-- TODO (Task 54 - Lavi): שיפור נראות השדות, תצוגת שגיאות ליד כל שדה וולידציית JS -->
+                <div>
+                    <label for="email" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                        אימייל
+                    </label>
+                    <input
+                        id="email"
+                        type="email"
+                        name="email"
+                        required
+                        autocomplete="email"
+                        placeholder="name@example.com"
+                        dir="ltr"
+                        class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white text-right"
+                    >
+                </div>
+
+                <div>
+                    <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                        סיסמה
+                    </label>
+                    <input
+                        id="password"
+                        type="password"
+                        name="password"
+                        required
+                        minlength="6"
+                        autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"
+                        placeholder="לפחות 6 תווים"
+                        class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                    >
+                    <!-- TODO (Task 54 - Lavi): הוספת כפתור הצגה/הסתרה של סיסמה ואינדיקטור חוזק סיסמה במצב הרשמה -->
+                </div>
+
+                <div class="pt-2">
+                    <button
+                        type="submit"
+                        id="submitBtn"
+                        class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold shadow-sm transition-colors"
+                    >
+                        {{ "הרשמה" if mode == "register" else "התחברות" }}
+                    </button>
+                </div>
+            </form>
+
+            <!-- מעבר בין התחברות להרשמה -->
+            <div class="mt-6 text-center text-sm text-slate-600">
+                {% if mode == "register" %}
+                    כבר יש לך חשבון?
+                    <a href="{{ url_for('login', next=request.args.get('next', '')) }}" class="text-blue-600 font-semibold hover:underline">
+                        התחברות
+                    </a>
+                {% else %}
+                    עדיין אין לך חשבון?
+                    <a href="{{ url_for('register', next=request.args.get('next', '')) }}" class="text-blue-600 font-semibold hover:underline">
+                        הרשמה
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <footer class="pt-6 pb-2 text-center text-xs text-slate-400">
+            Flush or Pass • מסך כניסה והרשמה (S4)
+        </footer>
+    </main>
+
+    <!-- TODO (Task 54 - Lavi): הוספת סקריפט ולידציה בצד לקוח וחוויית משתמש -->
+</body>
+</html>

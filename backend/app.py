@@ -122,6 +122,42 @@ def quick_report(restroom_id: int):
 @app.route("/", methods=["GET"])
 def home():
     return render_template("home.html")
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        next_url = request.form.get("next", "").strip()
+
+        # TODO (Task 55 - Tzuriel): Authenticate user with Supabase Auth (email, password),
+        # store session state, and redirect to next_url (if safe) or '/'.
+        _ = (email, password, next_url)
+        flash("חיבור ההתחברות לשרת יתווסף ב-Task 55.", "info")
+        return redirect(url_for("login"))
+
+    return render_template("auth.html", mode="login")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        next_url = request.form.get("next", "").strip()
+
+        # TODO (Task 55 - Tzuriel): Register user with Supabase Auth (email, password),
+        # handle validation/errors, store session if signed in, and redirect to next_url or '/'.
+        _ = (email, password, next_url)
+        flash("חיבור ההרשמה לשרת יתווסף ב-Task 55.", "info")
+        return redirect(url_for("register"))
+
+    return render_template("auth.html", mode="register")
+
+
+@app.route("/logout", methods=["GET"])
+def logout():
+    # TODO (Task 55 - Tzuriel): Clear session and sign out from Supabase Auth
+    return redirect("/")
 
 
 if __name__ == "__main__":

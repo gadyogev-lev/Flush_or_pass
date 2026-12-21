@@ -1,14 +1,19 @@
-<!-- CONTRACT:
-     Checkboxes with exact names: "has_paper", "has_soap", "is_accessible"
-     Task 40 - Lavi
+
+<!--
+    CONTRACT:
+    Checkbox names must remain unchanged:
+    has_paper, has_soap, is_accessible.
+    Task 40 - Lavi
 -->
 
 <style>
+/* Main container styling */
 .topics {
     direction: rtl;
     color: #334155;
 }
 
+/* Checkbox card layout and appearance */
 .topics .topic-card {
     display: flex;
     align-items: center;
@@ -22,23 +27,27 @@
     transition: 0.25s;
 }
 
+/* Highlight the card when the mouse hovers over it */
 .topics .topic-card:hover {
     background: #eff6ff;
     border-color: #60a5fa;
     transform: translateY(-2px);
 }
 
+/* Hide the default checkbox */
 .topics .topic-card input {
     position: absolute;
     opacity: 0;
 }
 
+/* Change the card appearance when selected */
 .topics .topic-card:has(input:checked) {
     background: #eff6ff;
     border: 2px solid #2563eb;
     box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
 }
 
+/* Custom checkmark displayed when a checkbox is selected */
 .topics .selection-check {
     width: 24px;
     height: 24px;
@@ -57,24 +66,28 @@
     transition: 0.2s;
 }
 
+/* Show the checkmark next to a selected checkbox */
 .topics .topic-card input:checked ~ .selection-check {
     visibility: visible;
     opacity: 1;
     transform: scale(1);
 }
 
+/* Topic emoji styling */
 .topics .topic-icon {
     font-size: 25px;
     display: inline-block;
     flex-shrink: 0;
 }
 
+/* Topic text styling */
 .topics .topic-name {
     font-weight: 600;
     font-size: 14px;
     flex: 1;
 }
 
+/* Custom poop character dimensions and animation */
 .topics .poop-icon {
     width: 43px;
     height: 43px;
@@ -83,6 +96,7 @@
     transition: transform 0.25s;
 }
 
+/* Poop character body */
 .topics .poop-shape {
     fill: #92552e;
     stroke: #704020;
@@ -90,10 +104,12 @@
     transition: fill 0.25s;
 }
 
+/* Poop character eyes */
 .topics .eye {
     fill: #24150d;
 }
 
+/* Base styling for the character's mouth */
 .topics .mouth {
     fill: none;
     stroke: #24150d;
@@ -101,6 +117,7 @@
     stroke-linecap: round;
 }
 
+/* Display the sad expression by default */
 .topics .mouth.happy {
     display: none;
 }
@@ -109,27 +126,33 @@
     display: inline;
 }
 
+/* Tear color */
 .topics .tear {
     fill: #38bdf8;
 }
 
+/* Show a happy expression when the checkbox is selected */
 .topics .topic-card input:checked ~ .poop-icon .mouth.happy {
     display: inline;
 }
 
+/* Hide the sad expression and tear when selected */
 .topics .topic-card input:checked ~ .poop-icon .mouth.sad,
 .topics .topic-card input:checked ~ .poop-icon .tear {
     display: none;
 }
 
+/* Enlarge and rotate the character when selected */
 .topics .topic-card input:checked ~ .poop-icon {
     transform: scale(1.12) rotate(5deg);
 }
 
+/* Change the character's body color when selected */
 .topics .topic-card input:checked ~ .poop-icon .poop-shape {
     fill: #b77942;
 }
 
+/* Add animations to the topic emojis */
 .topics .paper {
     animation: topics-float 2s infinite ease-in-out;
 }
@@ -142,23 +165,28 @@
     animation: topics-bounce 2s infinite ease-in-out;
 }
 
+/* Paper emoji floating animation */
 @keyframes topics-float {
     50% { transform: translateY(-4px) rotate(-5deg); }
 }
 
+/* Soap emoji bubbling animation */
 @keyframes topics-bubbles {
     50% { transform: translateY(-5px) scale(1.1); }
 }
 
+/* Accessibility emoji bouncing animation */
 @keyframes topics-bounce {
     50% { transform: translateY(-4px); }
 }
 
+/* Add a visible outline when navigating with a keyboard */
 .topics .topic-card input:focus-visible ~ .selection-check {
     outline: 3px solid #60a5fa;
     outline-offset: 3px;
 }
 
+/* Disable animations for users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
     .topics .topic-icon {
         animation: none;
@@ -166,22 +194,28 @@
 }
 </style>
 
+<!-- Main container for the topic selection cards -->
 <div class="topics flex flex-col gap-2 text-sm">
 
+    <!-- Instructions for the user -->
     <p class="text-xs text-slate-500 mb-2">
         סמן את כל האפשרויות המתאימות:
     </p>
 
-    <!-- נייר טואלט -->
+    <!-- Toilet paper availability option -->
     <label class="topic-card">
         <input type="checkbox" name="has_paper">
 
+        <!-- Selection indicator -->
         <span class="selection-check">✓</span>
 
+        <!-- Toilet paper emoji -->
         <span class="topic-icon paper">🧻</span>
 
+        <!-- Option label -->
         <span class="topic-name">יש נייר טואלט</span>
 
+        <!-- Character that changes expression when selected -->
         <svg class="poop-icon" viewBox="0 0 64 64">
             <path class="poop-shape"
                 d="M10 53 C5 45 12 37 18 34 C13 27 20 19 27 21 C25 12 36 7 41 17 C51 16 54 27 49 33 C59 39 60 48 53 54 C44 61 19 61 10 53Z"/>
@@ -193,7 +227,7 @@
         </svg>
     </label>
 
-    <!-- סבון -->
+    <!-- Soap availability option -->
     <label class="topic-card">
         <input type="checkbox" name="has_soap">
 
@@ -203,6 +237,7 @@
 
         <span class="topic-name">יש סבון</span>
 
+        <!-- Character that changes expression when selected -->
         <svg class="poop-icon" viewBox="0 0 64 64">
             <path class="poop-shape"
                 d="M10 53 C5 45 12 37 18 34 C13 27 20 19 27 21 C25 12 36 7 41 17 C51 16 54 27 49 33 C59 39 60 48 53 54 C44 61 19 61 10 53Z"/>
@@ -214,7 +249,7 @@
         </svg>
     </label>
 
-    <!-- נגישות -->
+    <!-- Wheelchair accessibility option -->
     <label class="topic-card">
         <input type="checkbox" name="is_accessible">
 
@@ -224,6 +259,7 @@
 
         <span class="topic-name">נגיש לכיסא גלגלים</span>
 
+        <!-- Character that changes expression when selected -->
         <svg class="poop-icon" viewBox="0 0 64 64">
             <path class="poop-shape"
                 d="M10 53 C5 45 12 37 18 34 C13 27 20 19 27 21 C25 12 36 7 41 17 C51 16 54 27 49 33 C59 39 60 48 53 54 C44 61 19 61 10 53Z"/>

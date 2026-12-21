@@ -1,0 +1,120 @@
+<!-- Partial: Free text comment and image upload for Review Form (Task 42) -->
+<!-- CONTRACT:
+     1. Textarea named "comment" (optional, maxlength="500", dir="rtl")
+     2. File input named "review_image" accepting images
+-->
+<div id="text-image-section" class="space-y-4 text-sm text-slate-700" dir="rtl">
+    <!-- Free text comment field -->
+    <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+            <label for="review-comment" class="block font-medium text-slate-700">
+                ביקורת (אופציונלי)
+            </label>
+            <span id="comment-char-count" class="text-xs text-slate-400">0 / 500</span>
+        </div>
+        <textarea id="review-comment" name="comment" rows="4" maxlength="500" dir="rtl"
+            placeholder="איך היה הניקיון, הריח, התור?"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 resize-y transition"></textarea>
+    </div>
+
+    <!-- Image upload field -->
+    <div class="space-y-2">
+        <label for="review-image-input"
+            class="flex items-center justify-center gap-2 w-full py-2.5 px-4 border-2 border-dashed border-slate-300 rounded-lg bg-white hover:bg-slate-100 hover:border-blue-400 text-slate-700 font-medium cursor-pointer transition">
+            <span>+ הוסף תמונה (אופציונלי)</span>
+        </label>
+        <input type="file" id="review-image-input" name="review_image" accept="image/*" class="hidden">
+
+        <!-- Privacy warning note -->
+        <p id="image-privacy-note" class="text-xs text-slate-500 leading-relaxed">
+            שימו לב: אין להעלות תמונות הכוללות פנים או פרטים מזהים של אנשים.
+        </p>
+
+        <!-- Selected image preview -->
+        <div id="image-preview-container"
+            class="hidden mt-2 p-2.5 bg-white border border-slate-200 rounded-lg space-y-2">
+            <img id="image-preview" alt="תצוגה מקדימה של התמונה שנבחרה"
+                class="w-full max-h-52 object-cover rounded-md border border-slate-200">
+            <div class="flex items-center justify-between gap-2">
+                <span id="image-file-name" class="text-xs text-slate-500 truncate"></span>
+                <button type="button" id="remove-image-btn"
+                    class="shrink-0 px-3 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-md text-xs font-medium transition cursor-pointer">
+                    הסר תמונה ✕
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Handle comment character counter and image preview lifecycle
+    (function () {
+        const commentInput = document.getElementById("review-comment");
+        const charCountLabel = document.getElementById("comment-char-count");
+        const fileInput = document.getElementById("review-image-input");
+        const previewContainer = document.getElementById("image-preview-container");
+        const previewImage = document.getElementById("image-preview");
+        const fileNameLabel = document.getElementById("image-file-name");
+        const removeImageButton = document.getElementById("remove-image-btn");
+
+        function updateCharCount() {
+            if (!commentInput || !charCountLabel) {
+                return;
+            }
+            const maxLength = commentInput.getAttribute("maxlength") || "500";
+            charCountLabel.textContent = commentInput.value.length + " / " + maxLength;
+        }
+
+        function clearImagePreview() {
+            if (fileInput) {
+                fileInput.value = "";
+            }
+            if (previewImage) {
+                previewImage.removeAttribute("src");
+            }
+            if (fileNameLabel) {
+                fileNameLabel.textContent = "";
+            }
+            if (previewContainer) {
+                previewContainer.classList.add("hidden");
+            }
+        }
+
+        if (commentInput) {
+            commentInput.addEventListener("input", updateCharCount);
+            updateCharCount();
+        }
+
+        if (fileInput && previewContainer && previewImage && removeImageButton) {
+            fileInput.addEventListener("change", function () {
+                const selectedFile = fileInput.files && fileInput.files[0];
+
+                if (!selectedFile || !selectedFile.type.startsWith("image/")) {
+                    clearImagePreview();
+                    return;
+                }
+
+                const fileReader = new FileReader();
+                fileReader.onload = function (loadEvent) {
+                    previewImage.src = loadEvent.target.result;
+                    if (fileNameLabel) {
+                        fileNameLabel.textContent = selectedFile.name;
+                    }
+                    previewContainer.classList.remove("hidden");
+                };
+                fileReader.readAsDataURL(selectedFile);
+            });
+
+            removeImageButton.addEventListener("click", clearImagePreview);
+        }
+
+        // Reset preview and character counter when the parent form is reset
+        const parentForm = (fileInput && fileInput.form) || (commentInput && commentInput.form);
+        if (parentForm) {
+            parentForm.addEventListener("reset", function () {
+                clearImagePreview();
+                setTimeout(updateCharCount, 0);
+            });
+        }
+    })();
+</script>

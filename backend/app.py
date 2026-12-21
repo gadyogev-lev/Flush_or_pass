@@ -1,0 +1,123 @@
+import io
+import os
+import uuid
+from pathlib import Path
+from dotenv import load_dotenv
+from flask import Flask, flash, redirect, render_template, request, url_for
+from PIL import Image
+from supabase import Client, create_client
+
+# טעינת .env שנמצא בתיקיית השורש (רמה אחת מעל backend/)
+load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
+
+app = Flask(__name__, template_folder="../templates")
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev_secret_key_flush_or_pass")
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
+
+supabase: Client | None = None
+if SUPABASE_URL and SUPABASE_KEY:
+    supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+BUCKET_NAME = "review-images"
+
+
+def compress_and_upload_image(file_storage, restroom_id: int) -> str | None:
+    """דוחס את התמונה ל-JPEG קל ומעלה ל-Supabase Storage."""
+    if not file_storage or not file_storage.filename or not supabase:
+        return None
+
+    img = Image.open(file_storage.stream).convert("RGB")
+    img.thumbnail((1280, 1280))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=75, optimize=True)
+    buf.seek(0)
+
+    file_path = f"restroom_{restroom_id}/{uuid.uuid4().hex}.jpg"
+    supabase.storage.from_(BUCKET_NAME).upload(
+        path=file_path,
+        file=buf.getvalue(),
+        file_options={"content-type": "image/jpeg"},
+    )
+    return supabase.storage.from_(BUCKET_NAME).get_public_url(file_path)
+
+
+@app.route("/restroom/<int:restroom_id>/review", methods=["GET", "POST"])
+def submit_review(restroom_id: int):
+    if request.method == "POST":
+        # 1. שדות חובה מצוריאל (Task 41)
+        recommendation = request.form.get("recommendation")
+        stars = request.form.get("stars")
+
+        # 2. צ'קבוקסים מלביא (Task 40)
+        has_paper = "has_paper" in request.form
+        has_soap = "has_soap" in request.form
+        is_accessible = "is_accessible" in request.form
+
+        # 3. טקסט ותמונה משלמה (Task 42)
+        comment = request.form.get("comment", "").strip()
+        image_file = request.files.get("review_image")
+
+        # וולידציה בצד שרת
+        if recommendation not in ["flush", "pass"] or not stars or not stars.isdigit() or not (1 <= int(stars) <= 5):
+            flash("שגיאה: חובה לבחור המלצת Flush/Pass ודירוג של 1 עד 5 כוכבים.", "error")
+            return render_template("review_form.html", restroom_id=restroom_id), 400
+
+        if not supabase:
+            flash("שגיאת הגדרה: חסרים משתני SUPABASE_URL או SUPABASE_SERVICE_ROLE_KEY בקובץ .env.", "error")
+            return render_template("review_form.html", restroom_id=restroom_id), 500
+
+        try:
+            image_url = compress_and_upload_image(image_file, restroom_id)
+            payload = {
+                "restroom_id": restroom_id,
+                "recommendation": recommendation,
+                "stars": int(stars),
+                "has_paper": has_paper,
+                "has_soap": has_soap,
+                "is_accessible": is_accessible,
+                "comment": comment,
+                "image_url": image_url,
+            }
+            supabase.table("reviews").insert(payload).execute()
+            flash("תודה! הביקורת נשמרה בהצלחה.", "success")
+            return redirect(url_for("submit_review", restroom_id=restroom_id))
+        except Exception as exc:
+            flash(f"שגיאה בשמירת הביקורת: {exc}", "error")
+            return render_template("review_form.html", restroom_id=restroom_id), 500
+
+    return render_template("review_form.html", restroom_id=restroom_id)
+
+
+@app.route("/restroom/<int:restroom_id>/report", methods=["GET", "POST"])
+def quick_report(restroom_id: int):
+    if request.method == "POST":
+        issue_type = request.form.get("issue_type", "").strip()
+        short_note = request.form.get("short_note", "").strip()[:120]
+
+        if not issue_type:
+            flash("חובה לבחור סוג תקלה לפני השליחה.", "error")
+            return render_template("quick_report.html", restroom_id=restroom_id), 400
+
+        if not supabase:
+            flash("שגיאת הגדרה: חסרים משתני חיבור ל-Supabase בקובץ .env.", "error")
+            return render_template("quick_report.html", restroom_id=restroom_id), 500
+
+        try:
+            supabase.table("quick_reports").insert({
+                "restroom_id": restroom_id,
+                "issue_type": issue_type,
+                "short_note": short_note,
+            }).execute()
+            flash("הדיווח המהיר נשלח בהצלחה!", "success")
+            return redirect(url_for("quick_report", restroom_id=restroom_id))
+        except Exception as exc:
+            flash(f"שגיאה בשליחת הדיווח: {exc}", "error")
+            return render_template("quick_report.html", restroom_id=restroom_id), 500
+
+    return render_template("quick_report.html", restroom_id=restroom_id)
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=True)

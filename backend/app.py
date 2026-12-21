@@ -119,6 +119,9 @@ def quick_report(restroom_id: int):
     return render_template("quick_report.html", restroom_id=restroom_id)
 
 
+@app.route("/", methods=["GET"])
+def home():
+    return render_template("home.html")
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":

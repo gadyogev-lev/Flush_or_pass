@@ -119,5 +119,10 @@ def quick_report(restroom_id: int):
     return render_template("quick_report.html", restroom_id=restroom_id)
 
 
+@app.route("/", methods=["GET"])
+def home():
+    return render_template("home.html")
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

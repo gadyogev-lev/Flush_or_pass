@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flush or Pass - מפת שירותים ציבוריים (S1)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans overflow-hidden">
+
+    <div class="relative h-screen w-full max-w-md mx-auto bg-slate-200 shadow-lg overflow-hidden">
+
+        <!-- שכבת המפה המלאה (Map-First Layout) -->
+        <div id="map-container" class="absolute inset-0 w-full h-full bg-slate-200 flex items-center justify-center">
+            <!-- TODO (Task 48 - Lavi): Mount map API & Flush/Pass markers here -->
+            <div class="text-center text-slate-400 px-6 select-none pointer-events-none">
+                <p class="text-sm font-medium">אזור המפה האינטראקטיבית</p>
+                <p class="text-xs mt-1">כאן יוצגו סמני Flush (ירוק) ו-Pass (אדום)</p>
+            </div>
+        </div>
+
+        <!-- סרגל עליון צף -->
+        <header class="absolute top-0 inset-x-0 z-20 p-3 space-y-2 pointer-events-none">
+            <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200 px-4 py-2.5 flex items-center justify-between pointer-events-auto">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg font-extrabold text-blue-900 tracking-tight">Flush or Pass</span>
+                </div>
+                <a href="/login" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-sm">
+                    התחברות
+                </a>
+            </div>
+
+            <!-- סרגל סטטוס GPS צף -->
+            <div id="gpsStatus" class="bg-white/95 backdrop-blur-sm rounded-xl shadow-sm border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600 flex items-center justify-between pointer-events-auto">
+                <span>מאתר את מיקומך... (או ממתין להרשאת GPS)</span>
+            </div>
+
+            <!-- מקרא מפה (Flush / Pass) -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <span class="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    Flush
+                </span>
+                <span class="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                    Pass
+                </span>
+            </div>
+        </header>
+
+        <!-- מגירה תחתונה (Bottom Sheet) -->
+        <section id="nearest-sheet" class="absolute bottom-0 inset-x-0 z-20 bg-white rounded-t-3xl shadow-[0_-8px_30px_rgba(0,0,0,0.12)] border-t border-slate-200 max-h-[45vh] flex flex-col">
+            <!-- ידית גרירה ויזואלית -->
+            <div class="pt-2.5 pb-1 flex justify-center">
+                <div class="w-10 h-1.5 rounded-full bg-slate-300"></div>
+            </div>
+
+            <div class="px-4 pb-2 border-b border-slate-100">
+                <h2 class="text-base font-bold text-slate-900">5 השירותים הקרובים אליך</h2>
+            </div>
+
+            <!-- רשימת 5 השירותים הקרובים -->
+            <div id="nearest-list" class="p-4 space-y-3 overflow-y-auto">
+                <!-- TODO (Task 48 - Lavi): Populate dynamically with 5 nearest restrooms sorted by distance -->
+
+                <!-- כרטיסיית דוגמה (Placeholder) -->
+                <article class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">שירותים ציבוריים - כיכר דיזנגוף</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">מרחק: 120 מטר</p>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            Flush
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1">
+                        <a href="/restroom/1/review" class="flex-1 text-center py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+                            הוסף ביקורת
+                        </a>
+                        <a href="/restroom/1/report" class="flex-1 text-center py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors">
+                            דיווח מהיר
+                        </a>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+    </div>
+
+</body>
+</html>

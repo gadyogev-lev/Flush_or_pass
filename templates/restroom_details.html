@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flush or Pass - פרטי שירותים (S3)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
+    <main class="max-w-md mx-auto bg-white min-h-screen shadow-md p-5">
+        <!-- Base placeholder for restroom details (Task #50 - Zuriel) -->
+        <h1 class="text-xl font-bold mb-4">פרטי מתקן שירותים #{{ restroom_id }}</h1>
+        <section id="restroom-details" class="mb-6">
+            <!-- Zuriel will render restroom info and reviews here -->
+        </section>
+
+        <!-- External navigation component (Task #51) -->
+        <section id="navigation-section">
+            {% include 'partials/nav_button.html' %}
+        </section>
+    </main>
+</body>
+</html>

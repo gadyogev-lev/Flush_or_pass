@@ -1,6 +1,66 @@
-<!-- Placeholder for external navigation button (Task #51) -->
+<!-- External navigation component for Waze and Google Maps (Task #51) -->
 <div id="nav-button-container"
-     data-lat="{{ restroom.lat if restroom and restroom.lat is defined else '' }}"
-     data-lng="{{ restroom.lng if restroom and restroom.lng is defined else '' }}">
-    <button type="button" disabled>נווט למקום (בפיתוח)</button>
+     data-lat="{{ restroom.lat if restroom and restroom.lat is defined and restroom.lat is not none else '' }}"
+     data-lng="{{ restroom.lng if restroom and restroom.lng is defined and restroom.lng is not none else '' }}"
+     class="mt-4">
+
+    <!-- Main button that toggles navigation app options -->
+    <button id="openNavOptionsBtn" type="button"
+        class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow transition">
+        🧭 נווט למקום
+    </button>
+
+    <!-- Error message shown if coordinates are missing -->
+    <p id="navErrorMsg" class="hidden mt-2 text-sm text-red-600 font-medium text-center"></p>
+
+    <!-- Navigation app selection panel (hidden by default) -->
+    <div id="navOptionsMenu" class="hidden mt-3 grid grid-cols-2 gap-3">
+        <!-- Waze deep link -->
+        <a id="wazeNavLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="py-2.5 text-center rounded-xl border-2 border-sky-400 bg-sky-50 hover:bg-sky-100 text-sky-900 font-semibold">
+            🚗 Waze
+        </a>
+
+        <!-- Google Maps deep link -->
+        <a id="googleMapsNavLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="py-2.5 text-center rounded-xl border-2 border-emerald-500 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold">
+            🗺️ Google Maps
+        </a>
+    </div>
 </div>
+
+<script>
+    // Initialize external navigation links using coordinates from data attributes
+    (function initExternalNavigation() {
+        const container = document.getElementById('nav-button-container');
+        const toggleBtn = document.getElementById('openNavOptionsBtn');
+        const optionsMenu = document.getElementById('navOptionsMenu');
+        const errorMsg = document.getElementById('navErrorMsg');
+        const wazeLink = document.getElementById('wazeNavLink');
+        const googleMapsLink = document.getElementById('googleMapsNavLink');
+
+        if (!container || !toggleBtn) return;
+
+        // Read destination latitude and longitude
+        const lat = container.dataset.lat.trim();
+        const lng = container.dataset.lng.trim();
+
+        // Handle button click: validate coordinates and reveal app choices
+        toggleBtn.addEventListener('click', function () {
+            if (!lat || !lng) {
+                console.warn('Navigation blocked: missing restroom coordinates');
+                errorMsg.textContent = 'קואורדינטות המיקום אינן זמינות כרגע.';
+                errorMsg.classList.remove('hidden');
+                optionsMenu.classList.add('hidden');
+                return;
+            }
+
+            // Build external navigation URLs for Waze and Google Maps
+            wazeLink.href = `https://waze.com/ul?ll=${encodeURIComponent(lat)},${encodeURIComponent(lng)}&navigate=yes`;
+            googleMapsLink.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
+
+            errorMsg.classList.add('hidden');
+            optionsMenu.classList.toggle('hidden');
+        });
+    })();
+</script>

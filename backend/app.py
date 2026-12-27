@@ -160,5 +160,21 @@ def logout():
     return redirect("/")
 
 
+@app.route("/restroom/<int:restroom_id>", methods=["GET"])
+def restroom_details(restroom_id: int):
+    # TODO (Task 50 - Tzuriel): Fetch restroom details and recent reviews from Supabase
+    # and pass real data (including lat/lng for the navigation button) to the template.
+    restroom = {
+        "id": restroom_id,
+        "lat": None,
+        "lng": None,
+    }
+    return render_template(
+        "restroom_details.html",
+        restroom_id=restroom_id,
+        restroom=restroom,
+    )
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

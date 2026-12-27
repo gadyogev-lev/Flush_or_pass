@@ -3,9 +3,14 @@ import os
 import uuid
 from pathlib import Path
 from dotenv import load_dotenv
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
 from PIL import Image
 from supabase import Client, create_client
+
+try:
+    from filters import fetch_filtered_restrooms, parse_filter_params
+except ImportError:
+    from backend.filters import fetch_filtered_restrooms, parse_filter_params
 
 # טעינת .env שנמצא בתיקיית השורש (רמה אחת מעל backend/)
 load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
@@ -121,7 +126,57 @@ def quick_report(restroom_id: int):
 
 @app.route("/", methods=["GET"])
 def home():
-    return render_template("home.html")
+    active_filters = parse_filter_params(request.args)
+    active_filter_count = sum(1 for enabled in active_filters.values() if enabled)
+    restrooms = []
+    load_error = None
+
+    if not supabase:
+        load_error = "שגיאת הגדרה: חסרים משתני חיבור ל-Supabase."
+    else:
+        try:
+            restrooms = fetch_filtered_restrooms(supabase, active_filters)
+        except Exception as exc:
+            load_error = f"שגיאה בטעינת מתקני השירותים: {exc}"
+
+    return render_template(
+        "home.html",
+        restrooms=restrooms,
+        active_filters=active_filters,
+        active_filter_count=active_filter_count,
+        load_error=load_error,
+    )
+
+
+@app.route("/api/restrooms", methods=["GET"])
+def get_filtered_restrooms():
+    """Return restrooms matching all active S2 filters using strict AND logic."""
+    active_filters = parse_filter_params(request.args)
+
+    if not supabase:
+        return jsonify({
+            "error": "שגיאת הגדרה: חסרים משתני חיבור ל-Supabase.",
+            "restrooms": [],
+            "count": 0,
+            "active_filters": active_filters,
+        }), 500
+
+    try:
+        restrooms = fetch_filtered_restrooms(supabase, active_filters)
+        return jsonify({
+            "restrooms": restrooms,
+            "count": len(restrooms),
+            "active_filters": active_filters,
+        })
+    except Exception as exc:
+        return jsonify({
+            "error": f"שגיאה בטעינת תוצאות הסינון: {exc}",
+            "restrooms": [],
+            "count": 0,
+            "active_filters": active_filters,
+        }), 500
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":

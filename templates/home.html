@@ -5,19 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flush or Pass - מפת שירותים ציבוריים (S1)</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet map library -->
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans overflow-hidden">
 
     <div class="relative h-screen w-full max-w-md mx-auto bg-slate-200 shadow-lg overflow-hidden">
 
         <!-- שכבת המפה המלאה (Map-First Layout) -->
-        <div id="map-container" class="absolute inset-0 w-full h-full bg-slate-200 flex items-center justify-center">
-            <!-- TODO (Task 48 - Lavi): Mount map API & Flush/Pass markers here -->
-            <div class="text-center text-slate-400 px-6 select-none pointer-events-none">
-                <p class="text-sm font-medium">אזור המפה האינטראקטיבית</p>
-                <p class="text-xs mt-1">כאן יוצגו סמני Flush (ירוק) ו-Pass (אדום)</p>
-            </div>
-        </div>
+    <div
+    id="map-container"
+    class="absolute inset-0 w-full h-full bg-slate-200 z-0"
+>
+</div>
+>
+</div>
+            
 
         <!-- סרגל עליון צף -->
         <header class="absolute top-0 inset-x-0 z-20 p-3 space-y-2 pointer-events-none">
@@ -198,6 +206,20 @@
 
     <!-- Filter screen modal partial (S2 - Tasks 52 & 53) -->
     {% include 'partials/filter_modal.html' %}
+
+<script>
+    // Default map center: Jerusalem
+    const DEFAULT_LOCATION = [31.7683, 35.2137];
+
+    // Initialize the map
+    const map = L.map('map-container').setView(DEFAULT_LOCATION, 14);
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+</script>
 
 </body>
 </html>

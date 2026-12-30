@@ -13,9 +13,9 @@ from typing import Any
 
 ALLOWED_STATUSES = ("approved", "pending", "rejected")
 DEFAULT_PROVIDER = "gemini"
-DEFAULT_GEMINI_MODEL = "gemini-2.0-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_GROQ_MODEL = "llama-3.1-8b-instant"
-DEFAULT_TIMEOUT_SECONDS = 5.0
+DEFAULT_TIMEOUT_SECONDS = 30.0
 
 _SENSITIVE_USER_KEYS = frozenset({
     "email",

@@ -1,0 +1,490 @@
+<!-- Filter Modal S2: Multi-criteria AND restroom filter (User Story 20 - Tasks 52 & 53) -->
+<div
+    id="filterModal"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="filterModalTitle"
+    dir="rtl"
+>
+    <!-- Backdrop click area -->
+    <div id="filterModalBackdrop" class="absolute inset-0"></div>
+
+    <!-- Modal / Bottom Sheet Panel -->
+    <div class="relative z-10 w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+        <!-- Mobile drag handle -->
+        <div class="pt-3 pb-1 flex justify-center sm:hidden">
+            <div class="w-10 h-1.5 rounded-full bg-slate-300"></div>
+        </div>
+
+        <!-- Modal Header -->
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h2 id="filterModalTitle" class="text-lg font-bold text-blue-900">סינון שירותים</h2>
+                <p class="text-xs text-slate-500 mt-0.5">יוצגו רק מתקנים שעונים על כל התנאים שנבחרו</p>
+            </div>
+            <button
+                type="button"
+                id="closeFilterModalBtn"
+                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold transition-colors cursor-pointer"
+                aria-label="סגור חלון סינון"
+            >
+                ✕
+            </button>
+        </div>
+
+        <!-- Filter Options Form -->
+        <form id="restroomFilterForm" class="p-5 space-y-3" novalidate>
+            <!-- Filter 1: Wheelchair Accessibility -->
+            <label class="block cursor-pointer">
+                <input
+                    type="checkbox"
+                    id="filterAccessible"
+                    name="is_accessible"
+                    value="true"
+                    class="peer sr-only"
+                    {% if active_filters.is_accessible %}checked{% endif %}
+                >
+                <div class="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition-all flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-sm">♿</span>
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">נגישות לכיסא גלגלים</p>
+                            <p class="text-xs text-slate-500">כניסה ותא מותאמים לכיסא גלגלים</p>
+                        </div>
+                    </div>
+                    <span class="filter-check-indicator w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-white text-xs font-bold shrink-0"></span>
+                </div>
+            </label>
+
+            <!-- Filter 2: Baby Changing Table -->
+            <label class="block cursor-pointer">
+                <input
+                    type="checkbox"
+                    id="filterChangingTable"
+                    name="has_changing_table"
+                    value="true"
+                    class="peer sr-only"
+                    {% if active_filters.has_changing_table %}checked{% endif %}
+                >
+                <div class="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition-all flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-sm">👶</span>
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">עמדת החתלה</p>
+                            <p class="text-xs text-slate-500">שירותים עם משטח החתלה לתינוקות</p>
+                        </div>
+                    </div>
+                    <span class="filter-check-indicator w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-white text-xs font-bold shrink-0"></span>
+                </div>
+            </label>
+
+            <!-- Filter 3: Free Entry -->
+            <label class="block cursor-pointer">
+                <input
+                    type="checkbox"
+                    id="filterFreeEntry"
+                    name="is_free"
+                    value="true"
+                    class="peer sr-only"
+                    {% if active_filters.is_free %}checked{% endif %}
+                >
+                <div class="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition-all flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-sm">🆓</span>
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">כניסה חינם</p>
+                            <p class="text-xs text-slate-500">שימוש במתקן ללא תשלום</p>
+                        </div>
+                    </div>
+                    <span class="filter-check-indicator w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-white text-xs font-bold shrink-0"></span>
+                </div>
+            </label>
+
+            <!-- Filter 4: Open Now -->
+            <label class="block cursor-pointer">
+                <input
+                    type="checkbox"
+                    id="filterOpenNow"
+                    name="open_now"
+                    value="true"
+                    class="peer sr-only"
+                    {% if active_filters.open_now %}checked{% endif %}
+                >
+                <div class="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition-all flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-sm">🕒</span>
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">פתוח עכשיו</p>
+                            <p class="text-xs text-slate-500">פעיל כרגע לפי שעות הפתיחה או 24/7</p>
+                        </div>
+                    </div>
+                    <span class="filter-check-indicator w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-white text-xs font-bold shrink-0"></span>
+                </div>
+            </label>
+
+            <!-- Inline Error Message -->
+            <p id="filterErrorMsg" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+
+            <!-- Action Buttons -->
+            <div class="pt-3 flex items-center gap-2.5">
+                <button
+                    type="submit"
+                    id="applyFiltersBtn"
+                    class="flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:bg-blue-400 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
+                >
+                    החלת מסננים
+                </button>
+                <button
+                    type="button"
+                    id="clearFiltersBtn"
+                    class="py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-sm font-semibold transition-colors cursor-pointer"
+                >
+                    ניקוי מסננים
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Controller for Filter Screen S2 (modal state, server filtering, and list rendering)
+    (function initRestroomFilterController() {
+        const FILTER_LABELS = {
+            is_accessible: "נגיש לכיסא גלגלים",
+            has_changing_table: "עמדת החתלה",
+            is_free: "כניסה חינם",
+            open_now: "פתוח עכשיו",
+        };
+
+        const openModalBtn = document.getElementById("openFilterModalBtn");
+        const filterBadge = document.getElementById("activeFilterBadge");
+        const activeFilterChips = document.getElementById("activeFilterChips");
+        const modal = document.getElementById("filterModal");
+        const backdrop = document.getElementById("filterModalBackdrop");
+        const closeModalBtn = document.getElementById("closeFilterModalBtn");
+        const filterForm = document.getElementById("restroomFilterForm");
+        const applyBtn = document.getElementById("applyFiltersBtn");
+        const clearBtn = document.getElementById("clearFiltersBtn");
+        const errorBox = document.getElementById("filterErrorMsg");
+        const restroomList = document.getElementById("nearest-list");
+        const sheetHeading = document.getElementById("nearestSheetHeading");
+
+        if (!modal || !filterForm || !openModalBtn || !restroomList) {
+            return;
+        }
+
+        const checkboxes = Array.from(filterForm.querySelectorAll('input[type="checkbox"]'));
+
+        function syncCheckboxIndicators() {
+            checkboxes.forEach(function (checkbox) {
+                const card = checkbox.nextElementSibling;
+                if (!card) return;
+                const indicator = card.querySelector(".filter-check-indicator");
+                if (!indicator) return;
+
+                if (checkbox.checked) {
+                    indicator.classList.remove("border-slate-300", "bg-white");
+                    indicator.classList.add("border-blue-600", "bg-blue-600");
+                    indicator.textContent = "✓";
+                } else {
+                    indicator.classList.remove("border-blue-600", "bg-blue-600");
+                    indicator.classList.add("border-slate-300", "bg-white");
+                    indicator.textContent = "";
+                }
+            });
+        }
+
+        function getSelectedFilters() {
+            const filters = {};
+            checkboxes.forEach(function (checkbox) {
+                filters[checkbox.name] = checkbox.checked;
+            });
+            return filters;
+        }
+
+        function countActiveFilters(filters) {
+            return Object.values(filters).filter(Boolean).length;
+        }
+
+        function openModal() {
+            errorBox.classList.add("hidden");
+            errorBox.textContent = "";
+            syncCheckboxIndicators();
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeModal() {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function escapeHtml(rawValue) {
+            return String(rawValue == null ? "" : rawValue)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatPrice(priceValue) {
+            const numericPrice = Number(priceValue);
+            if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+                return "בתשלום";
+            }
+            const formatted = Number.isInteger(numericPrice)
+                ? String(numericPrice)
+                : numericPrice.toFixed(2);
+            return "₪" + formatted;
+        }
+
+        function updateHeaderFilterUI(filters) {
+            const activeCount = countActiveFilters(filters);
+
+            if (filterBadge) {
+                if (activeCount > 0) {
+                    filterBadge.textContent = String(activeCount);
+                    filterBadge.classList.remove("hidden");
+                    filterBadge.classList.add("inline-flex");
+                } else {
+                    filterBadge.textContent = "";
+                    filterBadge.classList.add("hidden");
+                    filterBadge.classList.remove("inline-flex");
+                }
+            }
+
+            if (activeFilterChips) {
+                const activeKeys = Object.keys(filters).filter(function (key) {
+                    return Boolean(filters[key]);
+                });
+
+                if (activeKeys.length === 0) {
+                    activeFilterChips.innerHTML = "";
+                    activeFilterChips.classList.add("hidden");
+                    activeFilterChips.classList.remove("flex");
+                } else {
+                    const chipsHtml = activeKeys
+                        .map(function (key) {
+                            const label = FILTER_LABELS[key] || key;
+                            return (
+                                '<span class="inline-flex items-center bg-blue-600 text-white rounded-full px-2.5 py-0.5 text-[11px] font-medium shadow-sm">' +
+                                escapeHtml(label) +
+                                "</span>"
+                            );
+                        })
+                        .join("");
+
+                    activeFilterChips.innerHTML =
+                        chipsHtml +
+                        '<button type="button" data-action="clear-filters" class="inline-flex items-center bg-white/95 hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm cursor-pointer">נקה הכל ✕</button>';
+                    activeFilterChips.classList.remove("hidden");
+                    activeFilterChips.classList.add("flex");
+                }
+            }
+        }
+
+        function buildRestroomCardHtml(restroom) {
+            const id = encodeURIComponent(restroom.id);
+            const name = escapeHtml(restroom.name || "שירותים ציבוריים");
+            const address = escapeHtml(restroom.address || "");
+            const isPass = String(restroom.status || "Flush").toLowerCase() === "pass";
+
+            const statusBadge = isPass
+                ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200 shrink-0"><span class="w-2 h-2 rounded-full bg-red-500"></span>Pass</span>'
+                : '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Flush</span>';
+
+            const tags = [];
+            if (restroom.is_accessible) {
+                tags.push('<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-medium">♿ נגיש</span>');
+            }
+            if (restroom.has_changing_table) {
+                tags.push('<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-medium">👶 החתלה</span>');
+            }
+            if (restroom.is_free) {
+                tags.push('<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-medium">חינם</span>');
+            } else {
+                tags.push(
+                    '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">' +
+                    escapeHtml(formatPrice(restroom.price)) +
+                    "</span>"
+                );
+            }
+
+            const hoursLabel = restroom.is_open_24_7 ? "24/7" : (restroom.opening_hours || "");
+            if (hoursLabel) {
+                const openClass = restroom.is_open_now
+                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                    : "bg-slate-100 text-slate-600 border-slate-200";
+                const openText = restroom.is_open_now ? "פתוח" : "סגור";
+                tags.push(
+                    '<span class="px-2 py-0.5 rounded-full border text-[11px] font-medium ' +
+                    openClass +
+                    '">🕒 ' +
+                    escapeHtml(hoursLabel) +
+                    " • " +
+                    openText +
+                    "</span>"
+                );
+            }
+
+            return (
+                '<article class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">' +
+                    '<div class="flex items-start justify-between gap-2">' +
+                        "<div>" +
+                            '<a href="/restroom/' + id + '" class="text-sm font-bold text-slate-900 hover:text-blue-700 transition-colors">' +
+                                name +
+                            "</a>" +
+                            (address ? '<p class="text-xs text-slate-500 mt-0.5">' + address + "</p>" : "") +
+                        "</div>" +
+                        statusBadge +
+                    "</div>" +
+                    '<div class="flex flex-wrap items-center gap-1.5">' + tags.join("") + "</div>" +
+                    '<div class="flex items-center gap-2 pt-1">' +
+                        '<a href="/restroom/' + id + '/review" class="flex-1 text-center py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">הוסף ביקורת</a>' +
+                        '<a href="/restroom/' + id + '/report" class="flex-1 text-center py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors">דיווח מהיר</a>' +
+                    "</div>" +
+                "</article>"
+            );
+        }
+
+        function buildEmptyStateHtml(hasActiveFilters) {
+            if (hasActiveFilters) {
+                return (
+                    '<div id="emptyFilterState" class="p-5 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-2.5">' +
+                        '<p class="text-sm font-bold text-slate-800">לא נמצאו שירותים העונים על כל המסננים שנבחרו</p>' +
+                        '<p class="text-xs text-slate-500">נסה להסיר חלק מהמסננים או לנקות את הבחירה כדי להציג את כל המתקנים.</p>' +
+                        '<button type="button" data-action="clear-filters" class="mt-1 inline-flex items-center justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer">ניקוי מסננים</button>' +
+                    "</div>"
+                );
+            }
+            return (
+                '<div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center">' +
+                    '<p class="text-sm font-semibold text-slate-700">לא נמצאו מתקני שירותים להצגה כרגע.</p>' +
+                "</div>"
+            );
+        }
+
+        function renderRestrooms(restrooms, filters) {
+            const activeCount = countActiveFilters(filters);
+
+            if (sheetHeading) {
+                if (activeCount > 0) {
+                    sheetHeading.textContent = "תוצאות סינון (" + restrooms.length + ")";
+                } else {
+                    sheetHeading.textContent = "השירותים הקרובים אליך (" + restrooms.length + ")";
+                }
+            }
+
+            if (!restrooms || restrooms.length === 0) {
+                restroomList.innerHTML = buildEmptyStateHtml(activeCount > 0);
+            } else {
+                restroomList.innerHTML = restrooms.map(buildRestroomCardHtml).join("");
+            }
+
+            updateHeaderFilterUI(filters);
+
+            // Notify other S1 modules (e.g., map markers in Task 48) about filtered results
+            window.dispatchEvent(
+                new CustomEvent("restrooms:filtered", {
+                    detail: {
+                        restrooms: restrooms || [],
+                        activeFilters: filters,
+                    },
+                })
+            );
+        }
+
+        function syncBrowserUrl(filters) {
+            const params = new URLSearchParams();
+            Object.keys(filters).forEach(function (key) {
+                if (filters[key]) {
+                    params.set(key, "true");
+                }
+            });
+            const queryString = params.toString();
+            const nextUrl = queryString ? window.location.pathname + "?" + queryString : window.location.pathname;
+            window.history.replaceState({}, "", nextUrl);
+        }
+
+        async function fetchAndApplyFilters(filters, shouldCloseModal) {
+            const params = new URLSearchParams();
+            Object.keys(filters).forEach(function (key) {
+                if (filters[key]) {
+                    params.set(key, "true");
+                }
+            });
+
+            const queryString = params.toString();
+            const endpoint = queryString ? "/api/restrooms?" + queryString : "/api/restrooms";
+
+            applyBtn.disabled = true;
+            errorBox.classList.add("hidden");
+
+            try {
+                const response = await fetch(endpoint, {
+                    headers: { Accept: "application/json" },
+                });
+                const payload = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(payload.error || "שגיאה בטעינת תוצאות הסינון.");
+                }
+
+                syncBrowserUrl(filters);
+                renderRestrooms(payload.restrooms || [], payload.active_filters || filters);
+
+                if (shouldCloseModal) {
+                    closeModal();
+                }
+            } catch (err) {
+                errorBox.textContent = err && err.message ? err.message : "אירעה שגיאה בעת החלת המסננים.";
+                errorBox.classList.remove("hidden");
+            } finally {
+                applyBtn.disabled = false;
+            }
+        }
+
+        function clearAllFilters(shouldCloseModal) {
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = false;
+            });
+            syncCheckboxIndicators();
+            fetchAndApplyFilters(getSelectedFilters(), shouldCloseModal);
+        }
+
+        checkboxes.forEach(function (checkbox) {
+            checkbox.addEventListener("change", syncCheckboxIndicators);
+        });
+
+        openModalBtn.addEventListener("click", openModal);
+        closeModalBtn.addEventListener("click", closeModal);
+        backdrop.addEventListener("click", closeModal);
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+                closeModal();
+            }
+        });
+
+        filterForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            fetchAndApplyFilters(getSelectedFilters(), true);
+        });
+
+        clearBtn.addEventListener("click", function () {
+            clearAllFilters(true);
+        });
+
+        // Delegate quick "clear filters" buttons in active chips bar and empty state
+        document.addEventListener("click", function (event) {
+            const clearTrigger = event.target.closest('[data-action="clear-filters"]');
+            if (clearTrigger) {
+                clearAllFilters(false);
+            }
+        });
+
+        syncCheckboxIndicators();
+    })();
+</script>

@@ -3,111 +3,612 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Flush or Pass - {{ "הרשמה" if mode == "register" else "כניסה לחשבון" }} (S4)</title>
+    <title>Flush or Pass | Account</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- TODO (Task 54 - Lavi): הוספת עיצוב מותאם, אייקונים או פונטים לפי הצורך -->
+
+    <style>
+        /* Apply consistent sizing to all elements. */
+        * {
+            box-sizing: border-box;
+        }
+
+        /* Set the default font for the page. */
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        /* Create the soft gradient background. */
+        .auth-background {
+            background:
+                radial-gradient(circle at 10% 10%, #dbeafe 0, transparent 35%),
+                radial-gradient(circle at 90% 90%, #e0e7ff 0, transparent 35%),
+                #f8fafc;
+        }
+
+        /* Animate the authentication card on load. */
+        .auth-card {
+            animation: appear 0.55s ease-out;
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Smoothly animate password strength changes. */
+        .strength-segment {
+            transition: all 0.3s ease;
+        }
+
+        /* Smooth input focus transitions. */
+        .input-field {
+            transition: all 0.2s ease;
+        }
+
+        .input-field:focus {
+            transform: translateY(-1px);
+        }
+
+        .primary-button {
+            transition: all 0.2s ease;
+        }
+
+        .primary-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .primary-button:active {
+            transform: scale(0.98);
+        }
+    </style>
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
 
-    <main class="max-w-md mx-auto bg-white min-h-screen shadow-md p-5 flex flex-col justify-between">
-        <div>
-            <!-- כותרת עליונה -->
-            <header class="border-b pb-3 mb-6 flex items-center justify-between">
-                <h1 class="text-xl font-bold text-blue-900">
-                    {{ "הרשמה" if mode == "register" else "כניסה לחשבון" }}
-                </h1>
-                <a href="/" class="text-sm text-slate-500 hover:text-slate-800">
-                    חזרה למפה ✕
-                </a>
-            </header>
+<body class="auth-background min-h-screen flex items-center justify-center p-4">
 
-            <!-- TODO (Task 54 - Lavi): הוספת באנר שגיאות צד-לקוח (JS) מעוצב -->
-            <div id="clientFeedbackBanner" class="hidden mb-4 p-4 rounded-lg text-sm font-medium border"></div>
+    <main class="w-full max-w-md">
 
-            <!-- הודעות הצלחה / שגיאה מהשרת (Flask) -->
+        <!-- Branding -->
+        <div class="text-center mb-8">
+
+            <div class="inline-flex items-center justify-center
+                        w-20 h-20 bg-blue-600 rounded-3xl
+                        shadow-xl shadow-blue-200 mb-5
+                        transform hover:rotate-3 transition">
+
+                <span class="text-4xl">🚻</span>
+            </div>
+
+            <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight">
+                Flush <span class="text-blue-600">or</span> Pass
+            </h1>
+
+            <p class="text-slate-500 mt-3 text-sm">
+                מוצאים שירותים ציבוריים. מדרגים. משתפים.
+            </p>
+
+        </div>
+
+
+        <!-- Authentication Card -->
+        <section class="auth-card bg-white rounded-3xl
+                        shadow-2xl shadow-slate-200/80
+                        border border-slate-100 p-8 sm:p-10">
+
+            <!-- Heading -->
+            <div class="mb-8">
+
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="w-1.5 h-7 bg-blue-600 rounded-full"></div>
+
+                    <h2 class="text-2xl font-extrabold text-slate-900">
+                        {{ "יצירת חשבון חדש" if mode == "register" else "ברוכים הבאים!" }}
+                    </h2>
+                </div>
+
+                <p class="text-slate-500 text-sm mr-4">
+                    {{ "הצטרפו לקהילת Flush or Pass" if mode == "register"
+                       else "התחברו לחשבון שלכם כדי להמשיך" }}
+                </p>
+
+            </div>
+
+
+            <!-- Server flash messages -->
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
                     {% for category, message in messages %}
-                        <div class="mb-4 p-4 rounded-lg text-sm font-medium border
-                            {% if category == 'success' %} bg-emerald-50 text-emerald-800 border-emerald-300
-                            {% elif category == 'error' %} bg-red-50 text-red-800 border-red-300
-                            {% else %} bg-blue-50 text-blue-800 border-blue-300 {% endif %}">
+
+                        <div role="alert"
+                             class="mb-5 p-4 rounded-2xl text-sm font-medium border
+                             {% if category == 'error' %}
+                                bg-red-50 text-red-700 border-red-200
+                             {% else %}
+                                bg-emerald-50 text-emerald-700 border-emerald-200
+                             {% endif %}">
                             {{ message }}
                         </div>
+
                     {% endfor %}
                 {% endif %}
             {% endwith %}
 
-            <!-- טופס אימות (S4) - נא לשמור על שמות השדות וה-IDs עבור אינטגרציה עם Task 55 -->
-            <form id="authForm" method="POST" action="{{ request.path }}" class="space-y-5">
-                <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
 
-                <!-- TODO (Task 54 - Lavi): שיפור נראות השדות, תצוגת שגיאות ליד כל שדה וולידציית JS -->
-                <div>
-                    <label for="email" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                        אימייל
+            <!-- Client-side feedback -->
+            <div id="clientFeedbackBanner"
+                 role="alert"
+                 aria-live="polite"
+                 class="hidden mb-5 p-4 rounded-2xl text-sm font-medium border">
+            </div>
+
+
+            <!-- Form -->
+            <!-- Submit credentials to the current Flask route. -->
+            <form id="authForm"
+                  method="POST"
+                  action="{{ request.path }}"
+                  novalidate>
+
+                <!-- Preserve the destination after authentication. -->
+                <input type="hidden"
+                       name="next"
+                       value="{{ request.args.get('next', '') }}">
+
+
+                <!-- Email -->
+                <div class="mb-6">
+
+                    <label for="email"
+                           class="block text-sm font-bold text-slate-700 mb-2">
+                        כתובת אימייל
                     </label>
-                    <input
-                        id="email"
-                        type="email"
-                        name="email"
-                        required
-                        autocomplete="email"
-                        placeholder="name@example.com"
-                        dir="ltr"
-                        class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white text-right"
-                    >
+
+                    <div class="relative">
+
+                        <span class="absolute right-4 top-1/2
+                                     -translate-y-1/2 text-slate-400">
+                            ✉
+                        </span>
+
+                        <input
+                            id="email"
+                            type="email"
+                            name="email"
+                            required
+                            autocomplete="email"
+                            placeholder="name@example.com"
+                            dir="ltr"
+                            class="input-field w-full pr-12 pl-4 py-4
+                                   rounded-2xl border-2 border-slate-100
+                                   bg-slate-50 text-slate-900 text-left
+                                   outline-none
+                                   focus:bg-white focus:border-blue-500
+                                   focus:ring-4 focus:ring-blue-100"
+                        >
+
+                    </div>
+
+                    <p id="emailError"
+                       class="hidden text-red-600 text-xs mt-2">
+                    </p>
+
                 </div>
 
-                <div>
-                    <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">
+
+                <!-- Password -->
+                <div class="mb-4">
+
+                    <label for="password"
+                           class="block text-sm font-bold text-slate-700 mb-2">
                         סיסמה
                     </label>
-                    <input
-                        id="password"
-                        type="password"
-                        name="password"
-                        required
-                        minlength="6"
-                        autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"
-                        placeholder="לפחות 6 תווים"
-                        class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
-                    >
-                    <!-- TODO (Task 54 - Lavi): הוספת כפתור הצגה/הסתרה של סיסמה ואינדיקטור חוזק סיסמה במצב הרשמה -->
+
+                    <div class="relative">
+
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            required
+                            minlength="6"
+                            autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"
+                            placeholder="הכניסו את הסיסמה שלכם"
+                            class="input-field w-full pr-4 pl-14 py-4
+                                   rounded-2xl border-2 border-slate-100
+                                   bg-slate-50 text-slate-900
+                                   outline-none
+                                   focus:bg-white focus:border-blue-500
+                                   focus:ring-4 focus:ring-blue-100"
+                        >
+
+                        <button
+                            id="togglePassword"
+                            type="button"
+                            aria-label="הצג סיסמה"
+                            class="absolute left-4 top-1/2
+                                   -translate-y-1/2 text-slate-400
+                                   hover:text-blue-600 transition-colors"
+                        >
+
+                            <svg id="eyeIcon"
+                                 xmlns="http://www.w3.org/2000/svg"
+                                 width="22" height="22"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                    <p id="passwordError"
+                       class="hidden text-red-600 text-xs mt-2">
+                    </p>
+
                 </div>
 
-                <div class="pt-2">
-                    <button
-                        type="submit"
-                        id="submitBtn"
-                        class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold shadow-sm transition-colors"
-                    >
-                        {{ "הרשמה" if mode == "register" else "התחברות" }}
-                    </button>
+
+                <!-- Password strength -->
+                <!-- Show the strength meter only during registration. -->
+                <div id="strengthContainer"
+                     class="{{ 'block' if mode == 'register' else 'hidden' }} mb-7 mt-5">
+
+                    <div class="flex justify-between items-center mb-3">
+
+                        <span class="text-xs font-bold text-slate-600">
+                            חוזק הסיסמה
+                        </span>
+
+                        <span id="strengthText"
+                              class="text-xs font-bold text-slate-400">
+                            הזינו סיסמה
+                        </span>
+
+                    </div>
+
+                    <div class="flex gap-2">
+
+                        <div id="strength1"
+                             class="strength-segment h-2 flex-1 rounded-full bg-slate-200">
+                        </div>
+
+                        <div id="strength2"
+                             class="strength-segment h-2 flex-1 rounded-full bg-slate-200">
+                        </div>
+
+                        <div id="strength3"
+                             class="strength-segment h-2 flex-1 rounded-full bg-slate-200">
+                        </div>
+
+                        <div id="strength4"
+                             class="strength-segment h-2 flex-1 rounded-full bg-slate-200">
+                        </div>
+
+                    </div>
+
+                    <p class="text-xs text-slate-400 mt-3">
+                        מומלץ לשלב אותיות, מספרים וסימנים מיוחדים.
+                    </p>
+
                 </div>
+
+
+                <!-- Submit -->
+                <button
+                    id="submitBtn"
+                    type="submit"
+                    class="primary-button w-full bg-blue-600
+                           hover:bg-blue-700 text-white font-extrabold
+                           py-4 rounded-2xl shadow-lg shadow-blue-200
+                           flex items-center justify-center gap-3
+                           disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+
+                    <span id="submitText">
+                        {{ "הרשמה" if mode == "register" else "התחברות" }}
+                    </span>
+
+                    <span class="text-lg">←</span>
+
+                </button>
+
             </form>
 
-            <!-- מעבר בין התחברות להרשמה -->
-            <div class="mt-6 text-center text-sm text-slate-600">
-                {% if mode == "register" %}
-                    כבר יש לך חשבון?
-                    <a href="{{ url_for('login', next=request.args.get('next', '')) }}" class="text-blue-600 font-semibold hover:underline">
-                        התחברות
-                    </a>
-                {% else %}
-                    עדיין אין לך חשבון?
-                    <a href="{{ url_for('register', next=request.args.get('next', '')) }}" class="text-blue-600 font-semibold hover:underline">
-                        הרשמה
-                    </a>
-                {% endif %}
-            </div>
-        </div>
 
-        <footer class="pt-6 pb-2 text-center text-xs text-slate-400">
-            Flush or Pass • מסך כניסה והרשמה (S4)
+            <!-- Switch between login and register -->
+            <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+
+                <p class="text-sm text-slate-500">
+
+                    {% if mode == 'register' %}
+
+                        כבר יש לך חשבון?
+
+                        <a href="{{ url_for('login', next=request.args.get('next', '')) }}"
+                           class="text-blue-600 font-extrabold mr-1
+                                  hover:text-blue-800 hover:underline">
+                            התחברות
+                        </a>
+
+                    {% else %}
+
+                        עדיין אין לך חשבון?
+
+                        <a href="{{ url_for('register', next=request.args.get('next', '')) }}"
+                           class="text-blue-600 font-extrabold mr-1
+                                  hover:text-blue-800 hover:underline">
+                            הרשמה
+                        </a>
+
+                    {% endif %}
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Footer -->
+        <footer class="text-center mt-8 text-xs text-slate-400">
+
+            <p>Flush or Pass © 2026</p>
+
+            <p class="mt-2">
+                מוצאים את השירותים. משתפים את החוויה.
+            </p>
+
         </footer>
+
     </main>
 
-    <!-- TODO (Task 54 - Lavi): הוספת סקריפט ולידציה בצד לקוח וחוויית משתמש -->
+
+    <!-- JavaScript -->
+    <script>
+
+        // 1. Get HTML elements
+        const form = document.getElementById("authForm");
+        const email = document.getElementById("email");
+        const password = document.getElementById("password");
+
+        const submitBtn = document.getElementById("submitBtn");
+        const submitText = document.getElementById("submitText");
+        const banner = document.getElementById("clientFeedbackBanner");
+
+        // Determine which authentication mode Flask rendered.
+        const isRegister = {{ 'true' if mode == 'register' else 'false' }};
+
+
+        // 2. Show / Hide password
+        const togglePassword = document.getElementById("togglePassword");
+
+        togglePassword.addEventListener("click", function () {
+
+            // Toggle the password field between visible and hidden.
+            const showing = password.type === "text";
+
+            password.type = showing ? "password" : "text";
+
+            togglePassword.setAttribute(
+                "aria-label",
+                showing ? "הצג סיסמה" : "הסתר סיסמה"
+            );
+
+        });
+
+
+        // 3. Calculate password strength
+        function calculateStrength(value) {
+
+            // Award points for length and character variety.
+            let score = 0;
+
+            if (value.length >= 8) score++;
+
+            if (/[a-z]/.test(value) && /[A-Z]/.test(value)) {
+                score++;
+            }
+
+            if (/[0-9]/.test(value)) score++;
+
+            if (/[^a-zA-Z0-9]/.test(value)) score++;
+
+            return score;
+
+        }
+
+
+        // 4. Update password strength meter
+        function updateStrength() {
+
+            const strengthText = document.getElementById("strengthText");
+
+            const segments = [
+                document.getElementById("strength1"),
+                document.getElementById("strength2"),
+                document.getElementById("strength3"),
+                document.getElementById("strength4")
+            ];
+
+            if (!isRegister) return;
+
+            // Recalculate and display the current password strength.
+            const score = calculateStrength(password.value);
+
+            const labels = [
+                "הזינו סיסמה",
+                "חלשה",
+                "בינונית",
+                "חזקה",
+                "חזקה מאוד"
+            ];
+
+            const colors = [
+                "bg-slate-200",
+                "bg-red-500",
+                "bg-amber-500",
+                "bg-lime-500",
+                "bg-emerald-500"
+            ];
+
+            // Update the strength label and matching color.
+            strengthText.textContent = labels[score];
+
+            strengthText.className =
+                "text-xs font-bold " +
+                (score === 0 ? "text-slate-400" :
+                 score === 1 ? "text-red-500" :
+                 score === 2 ? "text-amber-500" :
+                 score === 3 ? "text-lime-600" :
+                 "text-emerald-600");
+
+            segments.forEach(function(segment, index) {
+
+                segment.className =
+                    "strength-segment h-2 flex-1 rounded-full " +
+                    (index < score ? colors[score] : "bg-slate-200");
+
+            });
+
+        }
+
+        password.addEventListener("input", updateStrength);
+
+        updateStrength();
+
+
+        // 5. Display feedback
+        function showBanner(message) {
+
+            banner.className =
+                "mb-5 p-4 rounded-2xl text-sm font-medium border " +
+                "bg-red-50 text-red-700 border-red-200";
+
+            // Display a form-level validation message.
+            banner.textContent = message;
+
+        }
+
+
+        // 6. Clear previous errors
+        function clearErrors() {
+
+            banner.classList.add("hidden");
+
+            document.getElementById("emailError").classList.add("hidden");
+            document.getElementById("passwordError").classList.add("hidden");
+
+            email.classList.remove("border-red-500");
+            password.classList.remove("border-red-500");
+
+        }
+
+
+        // 7. Show error under a specific field
+        function showFieldError(field, errorId, message) {
+
+            const error = document.getElementById(errorId);
+
+            // Display an error below the relevant input.
+            error.textContent = message;
+            error.classList.remove("hidden");
+
+            field.classList.add("border-red-500");
+
+        }
+
+
+        // 8. Validate the form before submitting
+        form.addEventListener("submit", function(event) {
+
+            clearErrors();
+
+            // Track whether all client-side checks pass.
+            let valid = true;
+
+            // Validate email
+            // Check that the email has a basic valid format.
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!emailPattern.test(email.value.trim())) {
+
+                showFieldError(
+                    email,
+                    "emailError",
+                    "נא להזין כתובת אימייל תקינה."
+                );
+
+                valid = false;
+
+            }
+
+
+            // Validate password
+            if (password.value.length < 6) {
+
+                showFieldError(
+                    password,
+                    "passwordError",
+                    "הסיסמה חייבת להכיל לפחות 6 תווים."
+                );
+
+                valid = false;
+
+            }
+
+            // Extra requirements for registration
+            else if (
+                isRegister &&
+                (password.value.length < 8 ||
+                 calculateStrength(password.value) < 2)
+            ) {
+
+                showFieldError(
+                    password,
+                    "passwordError",
+                    "הסיסמה חלשה מדי. הוסיפו אורך ושילוב של אותיות ומספרים."
+                );
+
+                valid = false;
+
+            }
+
+
+            // Stop submission only if validation failed
+            if (!valid) {
+
+                event.preventDefault();
+
+                showBanner(
+                    "יש לתקן את השדות המסומנים לפני ההמשך."
+                );
+
+                return;
+
+            }
+
+
+            // Valid form: allow normal POST to Flask
+            submitBtn.disabled = true;
+
+            submitText.textContent = "מעבד נתונים...";
+
+        });
+
+    </script>
+
 </body>
 </html>

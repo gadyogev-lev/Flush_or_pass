@@ -15,7 +15,13 @@ except ImportError:
 # טעינת .env שנמצא בתיקיית השורש (רמה אחת מעל backend/)
 load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
 
-app = Flask(__name__, template_folder="../templates")
+BASE_DIR = Path(__file__).resolve().parent
+TEMPLATE_DIR = (
+    Path("/templates")
+    if Path("/templates").exists()
+    else (BASE_DIR / "templates" if (BASE_DIR / "templates").exists() else BASE_DIR.parent / "templates")
+)
+app = Flask(__name__, template_folder=str(TEMPLATE_DIR))
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev_secret_key_flush_or_pass")
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL")

@@ -214,22 +214,96 @@ def logout():
     # TODO (Task 55 - Tzuriel): Clear session and sign out from Supabase Auth
     return redirect("/")
 
-
 @app.route("/restroom/<int:restroom_id>", methods=["GET"])
 def restroom_details(restroom_id: int):
-    # TODO (Task 50 - Tzuriel): Fetch restroom details and recent reviews from Supabase
-    # and pass real data (including lat/lng for the navigation button) to the template.
-    restroom = {
-        "id": restroom_id,
-        "lat": None,
-        "lng": None,
+    empty_stats = {
+        "total_reviews": 0,
+        "flush_percent": None,
+        "avg_stars": None,
+        "has_paper": None,
+        "has_soap": None,
+        "is_accessible": None,
     }
-    return render_template(
-        "restroom_details.html",
-        restroom_id=restroom_id,
-        restroom=restroom,
-    )
 
+    if not supabase:
+        flash("שגיאת הגדרה: חסרים משתני חיבור ל-Supabase בקובץ .env.", "error")
+        return render_template(
+            "restroom_details.html",
+            restroom_id=restroom_id,
+            restroom={"id": restroom_id, "lat": None, "lng": None},
+            reviews=[],
+            stats=empty_stats,
+        ), 500
 
+    try:
+        # Fetch the restroom record from public.restrooms
+        restroom_res = (
+            supabase.table("restrooms")
+            .select("*")
+            .eq("id", restroom_id)
+            .limit(1)
+            .execute()
+        )
+        if not restroom_res.data:
+            return "Restroom not found", 404
+
+        restroom = restroom_res.data[0]
+
+        # Fetch reviews for this restroom, newest first
+        reviews_res = (
+            supabase.table("reviews")
+            .select("*")
+            .eq("restroom_id", restroom_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        all_reviews = reviews_res.data or []
+        recent_reviews = all_reviews[:10]
+
+        # Compute summary stats from all reviews (fall back to restroom fields when empty)
+        total_reviews = len(all_reviews)
+        flush_count = sum(
+            1 for r in all_reviews if (r.get("recommendation") or "").lower() == "flush"
+        )
+        flush_percent = round((flush_count / total_reviews) * 100) if total_reviews else None
+
+        star_values = [
+            r["stars"] for r in all_reviews if isinstance(r.get("stars"), (int, float))
+        ]
+        avg_stars = round(sum(star_values) / len(star_values), 1) if star_values else None
+
+        latest_review = all_reviews[0] if all_reviews else None
+
+        stats = {
+            "total_reviews": total_reviews,
+            "flush_percent": flush_percent,
+            "avg_stars": avg_stars,
+            "has_paper": latest_review.get("has_paper") if latest_review else None,
+            "has_soap": latest_review.get("has_soap") if latest_review else None,
+            "is_accessible": (
+                latest_review.get("is_accessible")
+                if latest_review is not None and latest_review.get("is_accessible") is not None
+                else restroom.get("is_accessible")
+            ),
+        }
+
+        return render_template(
+            "restroom_details.html",
+            restroom_id=restroom_id,
+            restroom=restroom,
+            reviews=recent_reviews,
+            stats=stats,
+        )
+
+    except Exception as exc:
+        flash(f"שגיאה בטעינת פרטי השירותים: {exc}", "error")
+        return render_template(
+            "restroom_details.html",
+            restroom_id=restroom_id,
+            restroom={"id": restroom_id, "lat": None, "lng": None},
+            reviews=[],
+            stats=empty_stats,
+        ), 500
+    
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

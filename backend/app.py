@@ -3,7 +3,7 @@ import os
 import uuid
 from pathlib import Path
 from dotenv import load_dotenv
-from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 from PIL import Image
 from supabase import Client, create_client
 
@@ -177,6 +177,29 @@ def get_filtered_restrooms():
         }), 500
 
 
+def _get_auth_client() -> Client | None:
+    """Create an isolated Supabase client for auth calls so the shared DB client stays clean."""
+    auth_key = os.environ.get("SUPABASE_ANON_KEY") or SUPABASE_KEY
+    if not SUPABASE_URL or not auth_key:
+        return None
+    return create_client(SUPABASE_URL, auth_key)
+
+
+def _get_safe_next_url(next_url: str) -> str:
+    """Allow only safe relative internal redirects to prevent open redirects."""
+    if next_url and next_url.startswith("/") and not next_url.startswith("//") and "\\" not in next_url:
+        return next_url
+    return "/"
+
+
+def _auth_redirect(endpoint: str, next_url: str):
+    """Redirect back to login/register while preserving a safe 'next' parameter."""
+    safe_next = _get_safe_next_url(next_url)
+    if next_url and safe_next != "/":
+        return redirect(url_for(endpoint, next=safe_next))
+    return redirect(url_for(endpoint))
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -184,12 +207,35 @@ def login():
         password = request.form.get("password", "")
         next_url = request.form.get("next", "").strip()
 
-        # TODO (Task 55 - Tzuriel): Authenticate user with Supabase Auth (email, password),
-        # store session state, and redirect to next_url (if safe) or '/'.
-        _ = (email, password, next_url)
-        flash("חיבור ההתחברות לשרת יתווסף ב-Task 55.", "info")
-        return redirect(url_for("login"))
+        if not email or not password:
+            flash("נא למלא אימייל וסיסמה.", "error")
+            return _auth_redirect("login", next_url)
 
+        auth_client = _get_auth_client()
+        if not auth_client:
+            flash("שגיאת הגדרה: חסרים משתני חיבור ל-Supabase בקובץ .env.", "error")
+            return _auth_redirect("login", next_url)
+
+        try:
+            res = auth_client.auth.sign_in_with_password({
+                "email": email,
+                "password": password,
+            })
+            if not res or not res.user:
+                flash("אימייל או סיסמה שגויים.", "error")
+                return _auth_redirect("login", next_url)
+
+            session.clear()
+            session["user_id"] = res.user.id
+            session["user_email"] = res.user.email
+            return redirect(_get_safe_next_url(next_url))
+        except Exception as exc:
+            err_msg = str(exc).lower()
+            if "email not confirmed" in err_msg:
+                flash("יש לאמת את כתובת האימייל לפני ההתחברות.", "error")
+            else:
+                flash(f"שגיאה בהתחברות: {exc}", "error")
+            return _auth_redirect("login", next_url)
     return render_template("auth.html", mode="login")
 
 
@@ -200,18 +246,63 @@ def register():
         password = request.form.get("password", "")
         next_url = request.form.get("next", "").strip()
 
-        # TODO (Task 55 - Tzuriel): Register user with Supabase Auth (email, password),
-        # handle validation/errors, store session if signed in, and redirect to next_url or '/'.
-        _ = (email, password, next_url)
-        flash("חיבור ההרשמה לשרת יתווסף ב-Task 55.", "info")
-        return redirect(url_for("register"))
+        if not email or not password:
+            flash("נא למלא אימייל וסיסמה.", "error")
+            return _auth_redirect("register", next_url)
+
+        if len(password) < 6:
+            flash("הסיסמה חייבת להכיל לפחות 6 תווים.", "error")
+            return _auth_redirect("register", next_url)
+
+        auth_client = _get_auth_client()
+        if not auth_client:
+            flash("שגיאת הגדרה: חסרים משתני חיבור ל-Supabase בקובץ .env.", "error")
+            return _auth_redirect("register", next_url)
+
+        try:
+            res = auth_client.auth.sign_up({
+                "email": email,
+                "password": password,
+            })
+            if res and res.user and res.session:
+                session.clear()
+                session["user_id"] = res.user.id
+                session["user_email"] = res.user.email
+                return redirect(_get_safe_next_url(next_url))
+
+            # Handle case where Supabase requires email confirmation before creating a session
+            if res and res.user:
+                flash("החשבון נוצר! יש לאמת את כתובת האימייל לפני ההתחברות.", "success")
+                return _auth_redirect("login", next_url)
+
+            flash("לא ניתן היה ליצור חשבון. נסה שוב.", "error")
+            return _auth_redirect("register", next_url)
+        except Exception as exc:
+            err_msg = str(exc).lower()
+            if "already registered" in err_msg or "already exists" in err_msg:
+                flash("כתובת האימייל כבר רשומה במערכת.", "error")
+            elif "invalid" in err_msg and "email" in err_msg:
+                flash("כתובת האימייל אינה תקינה.", "error")
+            elif "password" in err_msg:
+                flash("הסיסמה אינה עומדת בדרישות המערכת (לפחות 6 תווים).", "error")
+            elif "rate limit" in err_msg:
+                flash("נשלחו יותר מדי ניסיונות הרשמה בזמן קצר. נסה שוב מאוחר יותר.", "error")
+            else:
+                flash(f"שגיאה בהרשמה: {exc}", "error")
+            return _auth_redirect("register", next_url)
 
     return render_template("auth.html", mode="register")
 
 
 @app.route("/logout", methods=["GET"])
 def logout():
-    # TODO (Task 55 - Tzuriel): Clear session and sign out from Supabase Auth
+    session.clear()
+    try:
+        auth_client = _get_auth_client()
+        if auth_client:
+            auth_client.auth.sign_out()
+    except Exception:
+        pass
     return redirect("/")
 
 @app.route("/restroom/<int:restroom_id>", methods=["GET"])

@@ -208,6 +208,7 @@
 <script>
     // Default map center: Jerusalem
     const DEFAULT_LOCATION = [31.7683, 35.2137];
+    const INITIAL_RESTROOMS = {{ (restrooms or [])|tojson }};
 
     // Initialize the map
     const map = L.map('map-container').setView(DEFAULT_LOCATION, 14);
@@ -217,6 +218,81 @@
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19
     }).addTo(map);
+
+    // Dedicated layer group for restroom markers (cleared before each re-render)
+    const markersLayer = L.layerGroup().addTo(map);
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function parseCoordinate(value) {
+        if (value === null || value === undefined || value === '') {
+            return null;
+        }
+        const num = Number(value);
+        return Number.isFinite(num) ? num : null;
+    }
+
+    function renderMarkers(restrooms) {
+        markersLayer.clearLayers();
+
+        if (!Array.isArray(restrooms) || restrooms.length === 0) {
+            return;
+        }
+
+        restrooms.forEach(function (restroom) {
+            if (!restroom || typeof restroom !== 'object') {
+                return;
+            }
+
+            const lat = parseCoordinate(restroom.lat);
+            const lng = parseCoordinate(restroom.lng);
+            if (lat === null || lng === null) {
+                return;
+            }
+
+            const rawStatus = typeof restroom.status === 'string' ? restroom.status.trim() : '';
+            const isPass = rawStatus.toLowerCase() === 'pass';
+            const statusLabel = isPass ? 'Pass' : 'Flush';
+            const markerColor = isPass ? '#ef4444' : '#10b981';
+            const borderColor = isPass ? '#b91c1c' : '#047857';
+            const name = restroom.name ? String(restroom.name) : 'שירותים ציבוריים';
+
+            const marker = L.circleMarker([lat, lng], {
+                radius: 9,
+                color: borderColor,
+                weight: 2,
+                fillColor: markerColor,
+                fillOpacity: 0.9
+            });
+
+            marker.bindPopup(
+                '<div dir="rtl" class="text-right font-sans text-xs leading-relaxed">' +
+                    '<div class="font-bold text-slate-900">' + escapeHtml(name) + '</div>' +
+                    '<div class="mt-0.5 font-semibold" style="color:' + borderColor + ';">' + escapeHtml(statusLabel) + '</div>' +
+                '</div>'
+            );
+
+            marker.addTo(markersLayer);
+        });
+    }
+
+    // Render initial server-provided restrooms
+    renderMarkers(INITIAL_RESTROOMS);
+
+    // Re-render markers cleanly whenever S2 filters update the restrooms list
+    window.addEventListener('restrooms:filtered', function (event) {
+        const nextRestrooms = event && event.detail && Array.isArray(event.detail.restrooms)
+            ? event.detail.restrooms
+            : [];
+        renderMarkers(nextRestrooms);
+    });
 </script>
 
 </body>

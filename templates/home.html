@@ -293,6 +293,123 @@
             : [];
         renderMarkers(nextRestrooms);
     });
+
+    // User GPS location marker, accuracy ring, and #gpsStatus updates
+    const gpsStatusEl = document.getElementById('gpsStatus');
+    let userLocationMarker = null;
+    let userAccuracyCircle = null;
+
+    function updateGpsStatus(message, tone) {
+        if (!gpsStatusEl) {
+            return;
+        }
+        const toneClasses = {
+            info: 'text-slate-600 border-slate-200',
+            success: 'text-emerald-700 border-emerald-200',
+            warning: 'text-amber-700 border-amber-200',
+            error: 'text-red-700 border-red-200'
+        };
+        const selectedTone = toneClasses[tone] || toneClasses.info;
+        gpsStatusEl.className =
+            'bg-white/95 backdrop-blur-sm rounded-xl shadow-sm border px-3.5 py-2 text-xs font-medium flex items-center justify-between pointer-events-auto ' +
+            selectedTone;
+        gpsStatusEl.innerHTML = '<span>' + escapeHtml(message) + '</span>';
+    }
+
+    function updateUserLocationOnMap(lat, lng, accuracy) {
+        const userLatLng = [lat, lng];
+
+        if (userLocationMarker) {
+            userLocationMarker.setLatLng(userLatLng);
+        } else {
+            userLocationMarker = L.circleMarker(userLatLng, {
+                radius: 8,
+                color: '#ffffff',
+                weight: 2.5,
+                fillColor: '#2563eb',
+                fillOpacity: 1
+            })
+                .bindPopup('<div dir="rtl" class="text-right font-sans text-xs font-bold text-blue-900">המיקום שלך</div>')
+                .addTo(map);
+        }
+
+        const validAccuracy = parseCoordinate(accuracy);
+        if (validAccuracy !== null && validAccuracy > 0) {
+            if (userAccuracyCircle) {
+                userAccuracyCircle.setLatLng(userLatLng);
+                userAccuracyCircle.setRadius(validAccuracy);
+            } else {
+                userAccuracyCircle = L.circle(userLatLng, {
+                    radius: validAccuracy,
+                    color: '#3b82f6',
+                    weight: 1,
+                    fillColor: '#60a5fa',
+                    fillOpacity: 0.15
+                }).addTo(map);
+            }
+        } else if (userAccuracyCircle) {
+            map.removeLayer(userAccuracyCircle);
+            userAccuracyCircle = null;
+        }
+
+        map.setView(userLatLng, 15);
+    }
+
+    function initUserGeolocation() {
+        if (!('geolocation' in navigator) || !navigator.geolocation) {
+            updateGpsStatus('הדפדפן אינו תומך באיתור מיקום. מוצגת מפת ברירת המחדל (ירושלים).', 'warning');
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+                const coords = position && position.coords ? position.coords : null;
+                const lat = coords ? parseCoordinate(coords.latitude) : null;
+                const lng = coords ? parseCoordinate(coords.longitude) : null;
+
+                if (
+                    lat === null ||
+                    lng === null ||
+                    lat < -90 ||
+                    lat > 90 ||
+                    lng < -180 ||
+                    lng > 180
+                ) {
+                    updateGpsStatus('התקבלו קואורדינטות לא תקינות. מוצגת מפת ברירת המחדל (ירושלים).', 'error');
+                    return;
+                }
+
+                const accuracy = coords ? parseCoordinate(coords.accuracy) : null;
+                updateUserLocationOnMap(lat, lng, accuracy);
+
+                if (accuracy !== null && accuracy > 0) {
+                    updateGpsStatus('מיקומך זוהה בהצלחה (דיוק של כ-' + Math.round(accuracy) + ' מ׳).', 'success');
+                } else {
+                    updateGpsStatus('מיקומך זוהה בהצלחה.', 'success');
+                }
+            },
+            function (error) {
+                const code = error && typeof error.code === 'number' ? error.code : null;
+                const PERMISSION_DENIED = error && typeof error.PERMISSION_DENIED === 'number' ? error.PERMISSION_DENIED : 1;
+                const TIMEOUT = error && typeof error.TIMEOUT === 'number' ? error.TIMEOUT : 3;
+
+                if (code === PERMISSION_DENIED) {
+                    updateGpsStatus('הרשאת מיקום נדחתה. מוצגת מפת ברירת המחדל (ירושלים).', 'warning');
+                } else if (code === TIMEOUT) {
+                    updateGpsStatus('פג תוקף בקשת המיקום. מוצגת מפת ברירת המחדל (ירושלים).', 'warning');
+                } else {
+                    updateGpsStatus('לא ניתן לאתר את מיקומך כרגע. מוצגת מפת ברירת המחדל (ירושלים).', 'error');
+                }
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 60000
+            }
+        );
+    }
+
+    initUserGeolocation();
 </script>
 
 </body>

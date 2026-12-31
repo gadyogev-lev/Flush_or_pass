@@ -5,19 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flush or Pass - מפת שירותים ציבוריים (S1)</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet map library -->
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans overflow-hidden">
 
     <div class="relative h-screen w-full max-w-md mx-auto bg-slate-200 shadow-lg overflow-hidden">
 
         <!-- שכבת המפה המלאה (Map-First Layout) -->
-        <div id="map-container" class="absolute inset-0 w-full h-full bg-slate-200 flex items-center justify-center">
-            <!-- TODO (Task 48 - Lavi): Mount map API & Flush/Pass markers here -->
-            <div class="text-center text-slate-400 px-6 select-none pointer-events-none">
-                <p class="text-sm font-medium">אזור המפה האינטראקטיבית</p>
-                <p class="text-xs mt-1">כאן יוצגו סמני Flush (ירוק) ו-Pass (אדום)</p>
-            </div>
-        </div>
+   <div
+    id="map-container"
+    class="absolute inset-0 w-full h-full bg-slate-200 z-0"
+>
+</div>
+            
 
         <!-- סרגל עליון צף -->
         <header class="absolute top-0 inset-x-0 z-20 p-3 space-y-2 pointer-events-none">
@@ -35,16 +41,58 @@
                 <span>מאתר את מיקומך... (או ממתין להרשאת GPS)</span>
             </div>
 
-            <!-- מקרא מפה (Flush / Pass) -->
-            <div class="flex items-center gap-2 pointer-events-auto">
-                <span class="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                    Flush
-                </span>
-                <span class="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">
-                    <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
-                    Pass
-                </span>
+            <!-- Map legend and S2 filter trigger button -->
+            <div class="flex items-center justify-between gap-2 pointer-events-auto">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        Flush
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                        Pass
+                    </span>
+                </div>
+
+                <!-- S2 Filter trigger button (Task 52) -->
+                <button
+                    type="button"
+                    id="openFilterModalBtn"
+                    aria-haspopup="dialog"
+                    aria-controls="filterModal"
+                    class="inline-flex items-center gap-1.5 bg-white/95 hover:bg-blue-50 backdrop-blur-sm border border-blue-200 rounded-full px-3.5 py-1.5 text-xs font-bold text-blue-900 shadow-sm transition-colors cursor-pointer"
+                >
+                    <svg class="w-3.5 h-3.5 text-blue-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M2.628 1.601C5.028 1.206 7.49 1 10 1s4.973.206 7.372.601a.75.75 0 0 1 .628.74v2.288a2.25 2.25 0 0 1-.659 1.59l-4.682 4.683a2.25 2.25 0 0 0-.659 1.59v3.037c0 .684-.31 1.33-.844 1.757l-1.937 1.55A.75.75 0 0 1 8 18.25v-5.757a2.25 2.25 0 0 0-.659-1.591L2.659 6.22A2.25 2.25 0 0 1 2 4.629V2.34a.75.75 0 0 1 .628-.74Z" clip-rule="evenodd" />
+                    </svg>
+                    <span>סינון</span>
+                    <span
+                        id="activeFilterBadge"
+                        class="{% if active_filter_count %}inline-flex{% else %}hidden{% endif %} items-center justify-center min-w-[1.125rem] h-[1.125rem] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold"
+                    >{{ active_filter_count if active_filter_count else '' }}</span>
+                </button>
+            </div>
+
+            <!-- Active filter chips bar -->
+            <div
+                id="activeFilterChips"
+                class="{% if active_filter_count %}flex{% else %}hidden{% endif %} flex-wrap items-center gap-1.5 pointer-events-auto"
+            >
+                {% if active_filters.is_accessible %}
+                    <span class="inline-flex items-center bg-blue-600 text-white rounded-full px-2.5 py-0.5 text-[11px] font-medium shadow-sm">נגיש לכיסא גלגלים</span>
+                {% endif %}
+                {% if active_filters.has_changing_table %}
+                    <span class="inline-flex items-center bg-blue-600 text-white rounded-full px-2.5 py-0.5 text-[11px] font-medium shadow-sm">עמדת החתלה</span>
+                {% endif %}
+                {% if active_filters.is_free %}
+                    <span class="inline-flex items-center bg-blue-600 text-white rounded-full px-2.5 py-0.5 text-[11px] font-medium shadow-sm">כניסה חינם</span>
+                {% endif %}
+                {% if active_filters.open_now %}
+                    <span class="inline-flex items-center bg-blue-600 text-white rounded-full px-2.5 py-0.5 text-[11px] font-medium shadow-sm">פתוח עכשיו</span>
+                {% endif %}
+                {% if active_filter_count %}
+                    <button type="button" data-action="clear-filters" class="inline-flex items-center bg-white/95 hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm cursor-pointer">נקה הכל ✕</button>
+                {% endif %}
             </div>
         </header>
 
@@ -56,39 +104,196 @@
             </div>
 
             <div class="px-4 pb-2 border-b border-slate-100">
-                <h2 class="text-base font-bold text-slate-900">5 השירותים הקרובים אליך</h2>
+                <h2 id="nearestSheetHeading" class="text-base font-bold text-slate-900">
+                    {% if active_filter_count %}
+                        תוצאות סינון ({{ restrooms|length }})
+                    {% else %}
+                        השירותים הקרובים אליך ({{ restrooms|length }})
+                    {% endif %}
+                </h2>
             </div>
 
-            <!-- רשימת 5 השירותים הקרובים -->
+            <!-- Restroom list populated from Supabase (supports S2 filtering and Task 48 distance sorting) -->
             <div id="nearest-list" class="p-4 space-y-3 overflow-y-auto">
-                <!-- TODO (Task 48 - Lavi): Populate dynamically with 5 nearest restrooms sorted by distance -->
+                <!-- TODO (Task 48 - Lavi): Sort dynamically by distance when GPS is available -->
 
-                <!-- כרטיסיית דוגמה (Placeholder) -->
-                <article class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-900">שירותים ציבוריים - כיכר דיזנגוף</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">מרחק: 120 מטר</p>
-                        </div>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                            Flush
-                        </span>
+                {% if load_error %}
+                    <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs font-medium text-center">
+                        {{ load_error }}
                     </div>
+                {% elif restrooms %}
+                    {% for restroom in restrooms %}
+                        {% set is_pass = (restroom.status or 'Flush')|lower == 'pass' %}
+                        <article class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <a href="/restroom/{{ restroom.id }}" class="text-sm font-bold text-slate-900 hover:text-blue-700 transition-colors">
+                                        {{ restroom.name }}
+                                    </a>
+                                    {% if restroom.address %}
+                                        <p class="text-xs text-slate-500 mt-0.5">{{ restroom.address }}</p>
+                                    {% endif %}
+                                </div>
+                                {% if is_pass %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200 shrink-0">
+                                        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                                        Pass
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                        Flush
+                                    </span>
+                                {% endif %}
+                            </div>
 
-                    <div class="flex items-center gap-2 pt-1">
-                        <a href="/restroom/1/review" class="flex-1 text-center py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
-                            הוסף ביקורת
-                        </a>
-                        <a href="/restroom/1/report" class="flex-1 text-center py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors">
-                            דיווח מהיר
-                        </a>
+                            <!-- Restroom feature badges -->
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                {% if restroom.is_accessible %}
+                                    <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-medium">♿ נגיש</span>
+                                {% endif %}
+                                {% if restroom.has_changing_table %}
+                                    <span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-medium">👶 החתלה</span>
+                                {% endif %}
+                                {% if restroom.is_free %}
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-medium">חינם</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">
+                                        {% if restroom.price and restroom.price > 0 %}
+                                            ₪{{ restroom.price|int if restroom.price == restroom.price|int else '%.2f'|format(restroom.price) }}
+                                        {% else %}
+                                            בתשלום
+                                        {% endif %}
+                                    </span>
+                                {% endif %}
+                                {% set hours_label = '24/7' if restroom.is_open_24_7 else (restroom.opening_hours or '') %}
+                                {% if hours_label %}
+                                    <span class="px-2 py-0.5 rounded-full border text-[11px] font-medium {% if restroom.is_open_now %}bg-emerald-50 text-emerald-800 border-emerald-200{% else %}bg-slate-100 text-slate-600 border-slate-200{% endif %}">
+                                        🕒 {{ hours_label }} • {{ 'פתוח' if restroom.is_open_now else 'סגור' }}
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="flex items-center gap-2 pt-1">
+                                <a href="/restroom/{{ restroom.id }}/review" class="flex-1 text-center py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+                                    הוסף ביקורת
+                                </a>
+                                <a href="/restroom/{{ restroom.id }}/report" class="flex-1 text-center py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors">
+                                    דיווח מהיר
+                                </a>
+                            </div>
+                        </article>
+                    {% endfor %}
+                {% elif active_filter_count %}
+                    <div id="emptyFilterState" class="p-5 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-2.5">
+                        <p class="text-sm font-bold text-slate-800">לא נמצאו שירותים העונים על כל המסננים שנבחרו</p>
+                        <p class="text-xs text-slate-500">נסה להסיר חלק מהמסננים או לנקות את הבחירה כדי להציג את כל המתקנים.</p>
+                        <button type="button" data-action="clear-filters" class="mt-1 inline-flex items-center justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer">
+                            ניקוי מסננים
+                        </button>
                     </div>
-                </article>
+                {% else %}
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                        <p class="text-sm font-semibold text-slate-700">לא נמצאו מתקני שירותים להצגה כרגע.</p>
+                    </div>
+                {% endif %}
             </div>
         </section>
 
     </div>
+
+    <!-- Filter screen modal partial (S2 - Tasks 52 & 53) -->
+    {% include 'partials/filter_modal.html' %}
+
+<script>
+    // Default map center: Jerusalem
+    const DEFAULT_LOCATION = [31.7683, 35.2137];
+    const INITIAL_RESTROOMS = {{ (restrooms or [])|tojson }};
+
+    // Initialize the map
+    const map = L.map('map-container').setView(DEFAULT_LOCATION, 14);
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    // Dedicated layer group for restroom markers (cleared before each re-render)
+    const markersLayer = L.layerGroup().addTo(map);
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function parseCoordinate(value) {
+        if (value === null || value === undefined || value === '') {
+            return null;
+        }
+        const num = Number(value);
+        return Number.isFinite(num) ? num : null;
+    }
+
+    function renderMarkers(restrooms) {
+        markersLayer.clearLayers();
+
+        if (!Array.isArray(restrooms) || restrooms.length === 0) {
+            return;
+        }
+
+        restrooms.forEach(function (restroom) {
+            if (!restroom || typeof restroom !== 'object') {
+                return;
+            }
+
+            const lat = parseCoordinate(restroom.lat);
+            const lng = parseCoordinate(restroom.lng);
+            if (lat === null || lng === null) {
+                return;
+            }
+
+            const rawStatus = typeof restroom.status === 'string' ? restroom.status.trim() : '';
+            const isPass = rawStatus.toLowerCase() === 'pass';
+            const statusLabel = isPass ? 'Pass' : 'Flush';
+            const markerColor = isPass ? '#ef4444' : '#10b981';
+            const borderColor = isPass ? '#b91c1c' : '#047857';
+            const name = restroom.name ? String(restroom.name) : 'שירותים ציבוריים';
+
+            const marker = L.circleMarker([lat, lng], {
+                radius: 9,
+                color: borderColor,
+                weight: 2,
+                fillColor: markerColor,
+                fillOpacity: 0.9
+            });
+
+            marker.bindPopup(
+                '<div dir="rtl" class="text-right font-sans text-xs leading-relaxed">' +
+                    '<div class="font-bold text-slate-900">' + escapeHtml(name) + '</div>' +
+                    '<div class="mt-0.5 font-semibold" style="color:' + borderColor + ';">' + escapeHtml(statusLabel) + '</div>' +
+                '</div>'
+            );
+
+            marker.addTo(markersLayer);
+        });
+    }
+
+    // Render initial server-provided restrooms
+    renderMarkers(INITIAL_RESTROOMS);
+
+    // Re-render markers cleanly whenever S2 filters update the restrooms list
+    window.addEventListener('restrooms:filtered', function (event) {
+        const nextRestrooms = event && event.detail && Array.isArray(event.detail.restrooms)
+            ? event.detail.restrooms
+            : [];
+        renderMarkers(nextRestrooms);
+    });
+</script>
 
 </body>
 </html>

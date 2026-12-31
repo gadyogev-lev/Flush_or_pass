@@ -75,14 +75,14 @@
     <main class="w-full max-w-md">
 
         <div class="mb-5">
-    <a href="/"
-       class="inline-flex items-center gap-2 text-sm
-              font-semibold text-slate-500
-              hover:text-blue-600 transition-colors">
-        <span>→</span>
-        חזרה לעמוד הבית
-    </a>
-</div>
+            <a href="/"
+               class="inline-flex items-center gap-2 text-sm
+                      font-semibold text-slate-500
+                      hover:text-blue-600 transition-colors">
+                <span>→</span>
+                חזרה לעמוד הבית
+            </a>
+        </div>
 
         <!-- Branding -->
         <div class="text-center mb-8">
@@ -139,6 +139,10 @@
                              class="mb-5 p-4 rounded-2xl text-sm font-medium border
                              {% if category == 'error' %}
                                 bg-red-50 text-red-700 border-red-200
+                             {% elif category == 'warning' %}
+                                bg-amber-50 text-amber-800 border-amber-200
+                             {% elif category == 'info' %}
+                                bg-blue-50 text-blue-700 border-blue-200
                              {% else %}
                                 bg-emerald-50 text-emerald-700 border-emerald-200
                              {% endif %}">
@@ -404,6 +408,7 @@
 
         // 2. Show / Hide password
         const togglePassword = document.getElementById("togglePassword");
+        const eyeIcon = document.getElementById("eyeIcon");
 
         togglePassword.addEventListener("click", function () {
 
@@ -416,6 +421,11 @@
                 "aria-label",
                 showing ? "הצג סיסמה" : "הסתר סיסמה"
             );
+
+            // Switch eye icon SVG
+            eyeIcon.innerHTML = showing
+                ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+                : '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>';
 
         });
 
@@ -566,30 +576,13 @@
             }
 
 
-            // Validate password
+            // Validate password (matches minlength="6" and Supabase default)
             if (password.value.length < 6) {
 
                 showFieldError(
                     password,
                     "passwordError",
                     "הסיסמה חייבת להכיל לפחות 6 תווים."
-                );
-
-                valid = false;
-
-            }
-
-            // Extra requirements for registration
-            else if (
-                isRegister &&
-                (password.value.length < 8 ||
-                 calculateStrength(password.value) < 2)
-            ) {
-
-                showFieldError(
-                    password,
-                    "passwordError",
-                    "הסיסמה חלשה מדי. הוסיפו אורך ושילוב של אותיות ומספרים."
                 );
 
                 valid = false;
